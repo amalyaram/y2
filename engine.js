@@ -19,12 +19,18 @@
   const CAT_OF = { form: 'form', gpc: 'gpc', vowel: 'vowel', read: 'read', alien: 'read', spell: 'spell', tread: 'tricky', twrite: 'tricky', sread: 'sent', swrite: 'sent' };
   const GAP = [0, 0, 1, 2, 4, 8];          // days before an item in box b comes back
   const MASTERED = 3;
+  /* She starts with every single-letter sound up to h b f l in play (bed, dog, sun…), not on s a t p alone:
+     the first set has five words, which made every lesson the same. Skipped sounds come back as revision. */
+  const START_UNIT = 4;
+  const low = w => C.plain(w).toLowerCase();
+  const hasPic = w => !!C.EMOJI[low(w)];
+  const tagOf = t => t.word ? low(t.word) : t.text || null;      // what a task is about, to keep one lesson from repeating itself
 
   const dayNum = d => { d = d || new Date(); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); };
   const dayKey = d => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
   function newState() {
-    return { v: 1, name: 'Shirly', unit: 0, stars: 0, stickers: [], streak: 0, lastDay: '', lessons: 0, set: { rate: 0.95, voice: '', ai: false, v: 2 }, items: {}, rev: 0 };
+    return { v: 1, name: 'Shirly', unit: START_UNIT, stars: 0, stickers: [], streak: 0, lastDay: '', lessons: 0, set: { rate: 0.95, voice: '', ai: false, v: 2 }, items: {}, rev: 0, pl: 1 };
   }
   function newDay(key, unit) {
     return { d: key, n: 0, ok: 0, ms: 0, lessons: 0, unit: unit || 0, k: {}, mic: [0, 0], self: 0, ai: 0, hard: {}, won: [], rev: {}, tips: {} };
@@ -41,15 +47,16 @@
     });
   })();
 
-  function wordFor(g, ui, rnd) {
-    const own = [], other = [];
+  function wordFor(g, ui, rnd, used) {
+    let own = [], other = [];
     for (let k = 0; k <= ui; k++) UNITS[k].words.forEach(w => {
       const sg = C.segment(w); if (!sg) return;
       const at = sg.findIndex(x => x.g === g); if (at < 0) return;
       (UNITS[k].gr.includes(g) ? own : other).push({ word: w, seg: at });
     });
-    const list = own.length ? own : other; if (!list.length) return null;
-    return list[Math.floor(rnd() * list.length)];
+    let list = own.length ? own : other; if (!list.length) return null;
+    if (used) { const free = list.filter(x => !used.has(low(x.word))); if (free.length) list = free; }
+    return list.map(x => ({ x, r: rnd() * (hasPic(x.word) ? 0.6 : 1) })).sort((a, b) => a.r - b.r)[0].x;   // words with a picture come up more often
   }
   function vowelSeg(w) {
     const sg = C.segment(w); if (!sg) return -1;
@@ -76,46 +83,48 @@
   }
 
   /* Choose n tasks: new work from the current unit first, with room kept for weak and due items. */
-  function pick(S, kind, n, ui, today, rnd, skip) {
+  /* used: words already in this lesson, so one word is not asked three ways in a row. */
+  function pick(S, kind, n, ui, today, rnd, skip, used) {
     if (n <= 0) return [];
-    const cands = pool(kind, ui, rnd).filter(t => !(skip && skip.has(t.key)));
+    let cands = pool(kind, ui, rnd).filter(t => !(skip && skip.has(t.key)));
+    if (used) { const free = cands.filter(t => !used.has(tagOf(t))); if (free.length >= n) cands = free; }
     const pri = t => {
       const it = S.items[t.key];
-      if (!it) return t.u === ui ? 0 : 3;
+      if (!it) return t.u === ui ? 0 : 2;                          // never met, from an earlier unit: revise it
       if (it[3] === today && it[0] >= 2) return 5;                 // done well today already
       if (it[0] < MASTERED) return 1;
       return today - it[3] >= GAP[Math.min(5, it[0])] ? 2 : 4;
     };
-    const rows = cands.map((t, i) => ({ t, p: pri(t), r: rnd(), i, box: (S.items[t.key] || [0])[0] }));
+    const rows = cands.map((t, i) => ({ t, p: pri(t), r: rnd() * (t.word && hasPic(t.word) ? 0.6 : 1), i, box: (S.items[t.key] || [0])[0] }));
     const order = (a, b) => a.p - b.p || (a.p === 0 && kind !== 'read' && kind !== 'spell' && kind !== 'vowel' ? a.i - b.i : a.p === 1 ? a.box - b.box || a.r - b.r : a.r - b.r);
     rows.sort(order);
     const fresh = rows.filter(r => r.p === 0), review = rows.filter(r => r.p === 1 || r.p === 2), rest = rows.filter(r => r.p > 2);
     const keep = review.length ? Math.max(n >= 3 ? 1 : 0, Math.floor(n / 3)) : 0;
     const chosen = fresh.slice(0, n - keep).concat(review).slice(0, n);
     for (const r of rest) { if (chosen.length >= n) break; chosen.push(r); }
-    return chosen.map(r => finish(r.t, ui, rnd)).filter(Boolean);
+    return chosen.map(r => finish(r.t, ui, rnd, used)).filter(Boolean);
   }
-  function finish(t, ui, rnd) {
-    if (t.k !== 'gpc') return t;
-    const w = wordFor(t.g, ui, rnd); if (!w) return null;
-    return Object.assign({}, t, w);
+  function finish(t, ui, rnd, used) {
+    if (t.k === 'gpc') { const w = wordFor(t.g, ui, rnd, used); if (!w) return null; t = Object.assign({}, t, w); }
+    if (used && tagOf(t)) used.add(tagOf(t));
+    return t;
   }
 
   const RECIPE = [['form', 2], ['gpc', 3], ['read', 3], ['vowel', 2], ['spell', 3], ['tread', 1], ['twrite', 1], ['alien', 1], ['sread', 1], ['swrite', 1]];
   function planLesson(S, today, rnd) {
     rnd = rnd || Math.random; today = today == null ? dayNum() : today;
-    const ui = S.unit, got = {};
+    const ui = S.unit, got = {}, used = new Set();
     RECIPE.forEach(([k, n]) => {
       if (k === 'swrite' && ui < 4) n = 0;
       if (k === 'alien' && ui < 1) n = 0;
-      got[k] = pick(S, k, n, ui, today, rnd);
+      got[k] = pick(S, k, n, ui, today, rnd, null, used);
     });
     // a unit with no new sounds (blends, endings) gives its room to reading and spelling
     const spare = (3 - got.gpc.length) + (2 - got.form.length);
     if (spare > 0) {
       const seen = new Set([...got.read, ...got.spell].map(t => t.key));
-      got.read = got.read.concat(pick(S, 'read', Math.ceil(spare / 2), ui, today, rnd, seen));
-      got.spell = got.spell.concat(pick(S, 'spell', Math.floor(spare / 2), ui, today, rnd, seen));
+      got.read = got.read.concat(pick(S, 'read', Math.ceil(spare / 2), ui, today, rnd, seen, used));
+      got.spell = got.spell.concat(pick(S, 'spell', Math.floor(spare / 2), ui, today, rnd, seen, used));
     }
     const out = [];
     ['form', 'gpc', 'read', 'vowel', 'spell', 'tread', 'twrite', 'alien', 'sread', 'swrite'].forEach(k => out.push(...got[k]));
@@ -124,8 +133,8 @@
   const ROUND = { letters: [['form', 5]], sounds: [['gpc', 6]], vowels: [['vowel', 6]], reading: [['read', 5], ['alien', 1]], spelling: [['spell', 5]], tricky: [['tread', 3], ['twrite', 3]], sentences: [['sread', 3], ['swrite', 2]] };
   function planRound(S, name, today, rnd) {
     rnd = rnd || Math.random; today = today == null ? dayNum() : today;
-    let out = [];
-    (ROUND[name] || []).forEach(([k, n]) => { out = out.concat(pick(S, k, n, S.unit, today, rnd)); });
+    let out = []; const used = new Set();
+    (ROUND[name] || []).forEach(([k, n]) => { out = out.concat(pick(S, k, n, S.unit, today, rnd, null, used)); });
     return out;
   }
 
@@ -226,6 +235,6 @@
     return { mins, pct: pc(day.ok, day.n), cats, hard, won, revs, tips, advice, text: L.join('\n'), levelHe: levelHe(S), unit: u, prog, road: roadPct(S) };
   }
 
-  const api = { CATS, CAT_OF, MASTERED, dayNum, dayKey, newState, newDay, pool, pick, planLesson, planRound, answer, unitProgress, maybeAdvance, roadPct, label, catOfKey, logAnswer, report, TIP_HE, introduced };
+  const api = { CATS, CAT_OF, MASTERED, START_UNIT, dayNum, dayKey, newState, newDay, pool, pick, planLesson, planRound, answer, unitProgress, maybeAdvance, roadPct, label, catOfKey, logAnswer, report, TIP_HE, introduced };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

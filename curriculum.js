@@ -122,6 +122,8 @@
     game: '🎲', cake: '🎂', gate: '🚪', snake: '🐍', plate: '🍽️', time: '⏰', bike: '🚲', kite: '🪁', five: '5️⃣', nine: '9️⃣', slide: '🛝', smile: '😊', white: '⚪', prize: '🏆', bone: '🦴', home: '🏠', nose: '👃', rope: '🪢', note: '🎵', stone: '🪨', phone: '📱', cube: '🧊',
     happy: '😀', funny: '🤣', party: '🎉', family: '👨‍👩‍👧', sunny: '☀️', mummy: '👩', daddy: '👨', jelly: '🍮', teddy: '🧸', puppy: '🐶', catch: '🤾', kitchen: '🍳', match: '🔥', witch: '🧙‍♀️',
     cats: '🐱', dogs: '🐶', boxes: '📦', foxes: '🦊', buses: '🚌', football: '⚽', playground: '🛝', bedroom: '🛏️', blackberry: '🫐', unhappy: '😞', unlock: '🔓',
+    nap: '😴', pan: '🍳', mad: '😠', pit: '🕳️', tag: '🏷️', men: '👬', up: '⬆️', pack: '🎒', puff: '💨', vet: '👩‍⚕️', win: '🏆', mix: '🥣', fix: '🔧', wax: '🕯️', yes: '✅', yum: '😋',
+    chop: '🪓', chat: '💬', rich: '💰', cash: '💵', wish: '🌠', bang: '💥', think: '🤔', see: '👀', week: '📅', wait: '⏳', pain: '🤕', right: '➡️', cool: '😎', good: '👍', look: '🔍', dark: '🌑', down: '⬇️',
     teacher: '👩‍🏫', children: '🧒', morning: '🌅', birthday: '🎂', garden: '🌻', market: '🛒', friends: '👭'
   };
 

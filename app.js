@@ -22,11 +22,13 @@
       try {
         const j = JSON.parse(localStorage.getItem(LS) || 'null');
         if (j && j.S) { const base = E.newState(); this.S = Object.assign(base, j.S); this.S.set = Object.assign(E.newState().set, j.S.set || {}); this.days = j.days || {}; }
-        if (j && j.S) this.fixSettings((j.S.set || {}).v);
+        if (j && j.S) { this.fixSettings((j.S.set || {}).v); this.place(j.S.pl); }
       } catch (e) { /* storage may be unavailable: play on with a fresh state */ }
     },
     /* savedV: the settings version found in the saved copy, before defaults were filled in */
     fixSettings(savedV) { const st = this.S.set; if ((savedV || 1) < 2) { st.rate = 0.95; st.voice = ''; } st.v = 2; st.rate = Math.max(0.8, Math.min(1.1, +st.rate || 0.95)); },
+    /* One time only: a copy saved before the wider start moves up to it. savedPl: the flag as it was saved. */
+    place(savedPl) { if (!savedPl && this.S.unit < E.START_UNIT) this.S.unit = E.START_UNIT; this.S.pl = 1; },
     saveLocal() {
       try {
         const keys = Object.keys(this.days).sort(); while (keys.length > 60) delete this.days[keys.shift()];
@@ -69,7 +71,7 @@
         const confirmed = !st.metadata.fromCache && !it.metadata.fromCache && !dq.metadata.fromCache;
         if (st.exists) {
           const r = st.data();
-          if ((r.rev || 0) > (this.S.rev || 0)) { const items = this.S.items; this.S = Object.assign(E.newState(), clone(r)); this.S.set = Object.assign(E.newState().set, r.set || {}); this.S.items = items; this.fixSettings((r.set || {}).v); changed = true; }
+          if ((r.rev || 0) > (this.S.rev || 0)) { const items = this.S.items; this.S = Object.assign(E.newState(), clone(r)); this.S.set = Object.assign(E.newState().set, r.set || {}); this.S.items = items; this.fixSettings((r.set || {}).v); this.place(r.pl); changed = true; }
           else if ((this.S.rev || 0) > (r.rev || 0)) this.dirtyMeta = true;
         } else if (this.S.rev) this.dirtyMeta = true;
         const remote = it.exists ? (it.data().items || {}) : {};
@@ -450,7 +452,8 @@
   function show(name) { view = name; VIEWS.forEach(v => { $('#' + v).hidden = v !== name; }); if (name !== 'run') { Voice.stop(); Ear.stop(); } }
   let toastTimer = 0;
   function toast(msg, kind, ms) { const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (kind ? ' ' + kind : ''); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms || 2600); }
-  function setPrompt(text, he, pic, say) { $('#pText').textContent = text; $('#pHe').textContent = he || ''; $('#pPic').textContent = pic || ''; Run.say = say || (() => Voice.speak(text)); Run.say(); }
+  function showPic(pic, pop) { const p = $('#pPic'); p.textContent = pic || ''; p.classList.remove('pop'); if (pic && pop) { void p.offsetWidth; p.classList.add('pop'); } }
+  function setPrompt(text, he, pic, say) { $('#pText').textContent = text; $('#pHe').textContent = he || ''; showPic(pic); Run.say = say || (() => Voice.speak(text)); Run.say(); }
   function setActions(list) {
     const box = $('#actions'); box.textContent = '';
     list.forEach(a => {
@@ -477,7 +480,7 @@
       show('run'); this.go();
     },
     go() {
-      const t = this.q[this.i]; this.tries = 0; this.hinted = false; this.busy = false; this.t0 = Date.now(); this.info = { rev: [], tips: [] };
+      const t = this.q[this.i]; this.tries = 0; this.hinted = false; this.busy = false; this.reveal = null; this.t0 = Date.now(); this.info = { rev: [], tips: [] };
       $('#toast').hidden = true; $('#rStars').textContent = '★ ' + S.stars;
       const pips = $('#pips'); pips.textContent = ''; this.q.forEach((_, k) => { const p = el('i', k < this.i ? (this.marks[k] ? 'good' : 'soso') : k === this.i ? 'now' : ''); pips.append(p); });
       ACT[t.k](t);
@@ -495,7 +498,8 @@
       if (this.busy) return; this.busy = true;
       const firstTry = this.tries === 0 && !this.hinted; this.record(firstTry);
       Sfx.good(); $('#rStars').textContent = '★ ' + S.stars; if (pad) pad.locked = true;
-      toast(note || any(PRAISE), 'good', 1800); await Voice.speak(note || any(PRAISE)); await sleep(350); this.next();
+      const rv = this.reveal; if (rv) showPic(rv.pic, true);            // reading: the picture comes after she has read the word, never as a clue
+      toast(note || any(PRAISE), 'good', 1800); await Voice.speak(note || any(PRAISE), rv && rv.word); await sleep(rv ? 900 : 350); this.next();
     },
     async skip() { if (this.busy) return; this.busy = true; this.tries = Math.max(1, this.tries); this.record(false); this.next(); },
     next() { this.i++; if (this.i >= this.q.length) this.finish(); else this.go(); },
@@ -621,8 +625,9 @@
     c.innerHTML = (o.tag ? `<span class="tag ${o.tagCls || ''}">${esc(o.tag)}</span>` : '') + modelSVG(text, { xh: 64, buttons: o.buttons || null, wrap: o.wrap }) + '<p class="heard" id="heard"></p>';
     setPrompt(o.text, o.he, '', () => Voice.speak(o.text));
     const svg = $('svg', c), heard = $('#heard');
+    const pic = C.EMOJI[text.toLowerCase()]; if (pic) Run.reveal = { pic, word: text };
     const soundOut = async () => {
-      Run.hinted = true; Voice.speak({ t: text, rate: 0.85 }, { pause: 300 }, text);
+      Run.hinted = true; if (pic) showPic(pic, true); Voice.speak({ t: text, rate: 0.85 }, { pause: 300 }, text);
       if (o.buttons) for (const sg of o.buttons) { const gs = sg.at.map(i => $(`g[data-i="${i}"]`, svg)).filter(Boolean); gs.forEach(g => g.classList.add('hi')); await sleep(480); gs.forEach(g => g.classList.remove('hi')); }
     };
     const help = { label: 'Help me', he: 'עזרה: לשמוע לאט', cls: 'quiet', fn: soundOut };

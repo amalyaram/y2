@@ -119,7 +119,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .prompt-text { flex: 1; min-width: 0; }
 #pText { font: 700 clamp(20px, 3vw, 28px)/1.2 var(--display); text-wrap: balance; }
 #pHe { text-align: left; }
-.pic { font-size: 54px; line-height: 1; min-width: 60px; text-align: center; }
+.pic { flex: none; font-size: 76px; line-height: 1.1; min-width: 96px; padding: 0 6px; text-align: center; }
+.pic:empty { display: none; }
+.pic.pop { animation: pop .4s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } }
 .stage { position: relative; flex: 1; min-height: 0; display: flex; }
 .pad { position: relative; flex: 1; min-height: 0; border-radius: 22px; border: 2px solid var(--ink); background: var(--paper); overflow: hidden; touch-action: none; }
 .pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -199,9 +202,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .cat { grid-template-columns: minmax(0, 1fr) 84px; }
   .cat .bar-bg { grid-column: 1 / -1; order: 3; }
   .hold { min-width: 0; }
-  .pic { font-size: 40px; min-width: 44px; }
+  .pic { font-size: 44px; min-width: 52px; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .model.write .st, .done-sticker, .btn.listening { animation: none; }
+  .model.write .st, .done-sticker, .btn.listening, .pic.pop { animation: none; }
   .meter i { transition: none; }
 }
