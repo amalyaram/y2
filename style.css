@@ -59,6 +59,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .btn.quiet { border-color: var(--rule); box-shadow: 0 4px 0 var(--rule); color: var(--ink-soft); }
 .btn.small { min-height: 42px; padding: 6px 16px; border-radius: 12px; font-size: 15px; box-shadow: 0 3px 0 var(--ink); font-family: var(--hebrew); }
 .btn.danger { color: var(--bad); border-color: var(--bad); box-shadow: 0 3px 0 var(--bad); }
+.btn.hear { background: var(--sky); }
 .btn[disabled] { opacity: .45; pointer-events: none; }
 .btn.listening { background: var(--sun); border-color: #B98700; box-shadow: 0 4px 0 #B98700; color: var(--ink); animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.04); } }

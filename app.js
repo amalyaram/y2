@@ -22,8 +22,11 @@
       try {
         const j = JSON.parse(localStorage.getItem(LS) || 'null');
         if (j && j.S) { const base = E.newState(); this.S = Object.assign(base, j.S); this.S.set = Object.assign(E.newState().set, j.S.set || {}); this.days = j.days || {}; }
+        if (j && j.S) this.fixSettings((j.S.set || {}).v);
       } catch (e) { /* storage may be unavailable: play on with a fresh state */ }
     },
+    /* savedV: the settings version found in the saved copy, before defaults were filled in */
+    fixSettings(savedV) { const st = this.S.set; if ((savedV || 1) < 2) { st.rate = 0.95; st.voice = ''; } st.v = 2; st.rate = Math.max(0.8, Math.min(1.1, +st.rate || 0.95)); },
     saveLocal() {
       try {
         const keys = Object.keys(this.days).sort(); while (keys.length > 60) delete this.days[keys.shift()];
@@ -66,7 +69,7 @@
         const confirmed = !st.metadata.fromCache && !it.metadata.fromCache && !dq.metadata.fromCache;
         if (st.exists) {
           const r = st.data();
-          if ((r.rev || 0) > (this.S.rev || 0)) { const items = this.S.items; this.S = Object.assign(E.newState(), clone(r)); this.S.set = Object.assign(E.newState().set, r.set || {}); this.S.items = items; changed = true; }
+          if ((r.rev || 0) > (this.S.rev || 0)) { const items = this.S.items; this.S = Object.assign(E.newState(), clone(r)); this.S.set = Object.assign(E.newState().set, r.set || {}); this.S.items = items; this.fixSettings((r.set || {}).v); changed = true; }
           else if ((this.S.rev || 0) > (r.rev || 0)) this.dirtyMeta = true;
         } else if (this.S.rev) this.dirtyMeta = true;
         const remote = it.exists ? (it.data().items || {}) : {};
@@ -102,31 +105,42 @@
   }
 
   /* ================= voice (British English) ================= */
+  /* The device supplies the voice, so quality depends on what is installed. Pick the most natural British one:
+     downloaded Premium/Enhanced voices first, never the robotic or novelty ones. */
+  const ODD = /eloquence|novelty|\b(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Kathy|Ralph)\b/i;
+  const LIKED = ['Serena', 'Kate', 'Stephanie', 'Jamie', 'Martha', 'Daniel', 'Arthur', 'Oliver', 'Google UK English Female', 'Google UK English Male'];
   const Voice = {
     list: [], v: null, gen: 0,
+    grade(v) { const id = (v.voiceURI || '') + ' ' + v.name; return /premium/i.test(id) ? 3 : /enhanced/i.test(id) ? 2 : 1; },
+    liked(v) { const id = (v.voiceURI || '') + ' ' + v.name, k = LIKED.findIndex(n => id.includes(n)); return k < 0 ? LIKED.length : k; },   // names are localised, the URI is not
     init() {
       if (!('speechSynthesis' in window)) return;
-      const load = () => { this.list = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang)); this.choose(); fillVoices(); };
+      const load = () => {
+        this.list = speechSynthesis.getVoices().filter(v => /^en[-_]GB/i.test(v.lang) && !ODD.test((v.voiceURI || '') + ' ' + v.name))
+          .sort((a, b) => this.grade(b) - this.grade(a) || this.liked(a) - this.liked(b));
+        this.choose(); fillVoices();
+      };
       load(); try { speechSynthesis.onvoiceschanged = load; } catch (e) { /* older engines */ }
     },
-    choose() {
-      this.v = this.list.find(v => v.name === S.set.voice)
-        || this.list.find(v => /Kate|Serena|Martha|Stephanie|Libby|Sonia|Google UK English Female/i.test(v.name))
-        || this.list.find(v => /Daniel|Arthur|Oliver|Google UK English Male/i.test(v.name)) || this.list[0] || null;
-    },
+    choose() { this.v = this.list.find(v => v.name === S.set.voice) || this.list[0] || null; },
     one(text, rate) {
       return new Promise(res => {
         if (!('speechSynthesis' in window) || !text) return res();
-        const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; if (this.v) u.voice = this.v; u.rate = (rate || 1) * S.set.rate; u.pitch = 1.05;
+        const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; if (this.v) u.voice = this.v;
+        u.rate = Math.max(0.8, Math.min(1.1, (rate || 1) * S.set.rate)); u.pitch = 1; u.volume = 1;   // slower or re-pitched speech turns muddy
         let done = false; const fin = () => { if (!done) { done = true; res(); } };
         u.onend = fin; u.onerror = fin; setTimeout(fin, 2500 + text.length * 160);
         try { speechSynthesis.speak(u); } catch (e) { fin(); }
       });
     },
-    /* speak('a', {t:'b', rate:.6}, …) — a newer call silences an older one. */
+    /* speak('a', {t:'b', rate:.9}, {pause:400}, …) — a newer call silences an older one. */
     async speak(...items) {
       const gen = ++this.gen; this.hush(); await sleep(70);
-      for (const it of items) { if (gen !== this.gen) return; if (!it) continue; await this.one(typeof it === 'string' ? it : it.t, typeof it === 'string' ? 1 : it.rate); }
+      for (const it of items) {
+        if (gen !== this.gen) return; if (!it) continue;
+        if (it.pause) { await sleep(it.pause); continue; }
+        await this.one(typeof it === 'string' ? it : it.t, typeof it === 'string' ? 1 : it.rate);
+      }
     },
     hush() { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } },
     stop() { this.gen++; this.hush(); }
@@ -143,7 +157,7 @@
         let rec; try { rec = new SR(); } catch (e) { return res({ err: 'unavailable' }); }
         rec.lang = 'en-GB'; rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = false;
         let heard = '', pass = false, err = null, done = false;
-        const fin = () => { if (done) return; done = true; clearTimeout(t); this.rec = null; res({ pass, heard, err }); };
+        const fin = () => { if (done) return; done = true; clearTimeout(t); try { rec.abort(); } catch (_) { /* ignore */ } this.rec = null; setTimeout(() => res({ pass, heard, err }), 300); };
         rec.onresult = e => {
           for (let i = e.resultIndex; i < e.results.length; i++) for (let j = 0; j < e.results[i].length; j++) {
             const tx = (e.results[i][j].transcript || '').trim(); if (!tx) continue;
@@ -513,6 +527,9 @@
   const sayLetter = ch => Gl.UPPER.includes(ch) ? 'capital ' + ch : MARKS.includes(ch) ? 'the mark' : 'the letter ' + ch.toUpperCase();
   function buttonsFor(word) { const sg = C.segment(word); return sg ? sg.map(x => ({ at: x.at, split: x.g.includes('_') })) : []; }
 
+  /* Listening tasks: one tap says the word (or sentence) again, as often as she likes, with no penalty. */
+  const hearBtn = text => ({ label: 'Hear it again', he: 'לשמוע שוב', cls: 'hear', id: 'hearBtn', fn: () => Voice.speak(text) });
+
   /* Shared flow: write, tap Check, see which boxes are right, fix the others. */
   function writing(spec, expected, extra) {
     const p = usePad(spec);
@@ -565,13 +582,13 @@
     vowel(t) { ACT.gap(t, 'Which vowel sound is missing? Write it.', 'איזו תנועה (vowel) חסרה? a e i o u'); },
     gap(t, text, he) {
       const w = C.plain(t.word), sg = C.segment(t.word), at = sg[t.seg].at;
-      setPrompt(text, he, C.EMOJI[w.toLowerCase()] || '', () => Voice.speak(text, w, { t: w, rate: 0.6 }));
-      writing({ cells: [...w].map((ch, i) => ({ ch, given: !at.includes(i) })), buttons: buttonsFor(t.word), maxXh: 92 }, w);
+      setPrompt(text, he, C.EMOJI[w.toLowerCase()] || '', () => Voice.speak(text, w, { pause: 500 }, w));
+      writing({ cells: [...w].map((ch, i) => ({ ch, given: !at.includes(i) })), buttons: buttonsFor(t.word), maxXh: 92 }, w, [hearBtn(w)]);
     },
     spell(t) {
       const w = C.plain(t.word), text = 'Listen. Write the word.';
-      setPrompt(text, 'לכתוב את המילה ששומעים · נקודה = צליל אחד, קו = שתי אותיות לצליל אחד', C.EMOJI[w.toLowerCase()] || '', () => Voice.speak(text, w, { t: w, rate: 0.6 }));
-      writing({ cells: [...w].map(ch => ({ ch })), buttons: buttonsFor(t.word), maxXh: 84 }, w);
+      setPrompt(text, 'לכתוב את המילה ששומעים · נקודה = צליל אחד, קו = שתי אותיות לצליל אחד', C.EMOJI[w.toLowerCase()] || '', () => Voice.speak(text, w, { pause: 500 }, w));
+      writing({ cells: [...w].map(ch => ({ ch })), buttons: buttonsFor(t.word), maxXh: 84 }, w, [hearBtn(w)]);
     },
     /* look, say, cover, write, check */
     twrite(t) {
@@ -583,14 +600,14 @@
       };
       const write = () => {
         setPrompt('Now write it from memory.', 'לכתוב מהזיכרון', '', () => Voice.speak('Now write', w));
-        writing({ cells: [...w].map(ch => ({ ch })), maxXh: 84 }, w, [{ label: 'Look again', he: 'להציץ שוב', cls: 'quiet', fn: () => { Run.hinted = true; look(0, write); } }]);
+        writing({ cells: [...w].map(ch => ({ ch })), maxXh: 84 }, w, [hearBtn(w), { label: 'Look again', he: 'להציץ שוב', cls: 'quiet', fn: () => { Run.hinted = true; look(0, write); } }]);
       };
       look(0, write);
     },
     swrite(t) {
       const text = 'Listen. Write the sentence.';
-      setPrompt(text, 'אות גדולה בהתחלה · רווח בין מילים · נקודה בסוף', '', () => Voice.speak(text, { t: t.text, rate: 0.85 }, { t: t.text, rate: 0.7 }));
-      writing({ cells: [...t.text].map(ch => ch === ' ' ? { space: true } : { ch }), maxXh: 58 }, t.text);
+      setPrompt(text, 'אות גדולה בהתחלה · רווח בין מילים · נקודה בסוף', '', () => Voice.speak(text, t.text, { pause: 700 }, { t: t.text, rate: 0.9 }));
+      writing({ cells: [...t.text].map(ch => ch === ' ' ? { space: true } : { ch }), maxXh: 58 }, t.text, [hearBtn(t.text)]);
     },
     /* reading aloud */
     read(t) { reading(t, C.plain(t.word), { text: 'Read the word out loud.', he: 'לקרוא את המילה בקול', buttons: C.segment(t.word), test: lenient => hearsWord(C.plain(t.word), lenient) }); },
@@ -605,7 +622,7 @@
     setPrompt(o.text, o.he, '', () => Voice.speak(o.text));
     const svg = $('svg', c), heard = $('#heard');
     const soundOut = async () => {
-      Run.hinted = true; Voice.speak({ t: text, rate: 0.55 }, text);
+      Run.hinted = true; Voice.speak({ t: text, rate: 0.85 }, { pause: 300 }, text);
       if (o.buttons) for (const sg of o.buttons) { const gs = sg.at.map(i => $(`g[data-i="${i}"]`, svg)).filter(Boolean); gs.forEach(g => g.classList.add('hi')); await sleep(480); gs.forEach(g => g.classList.remove('hi')); }
     };
     const help = { label: 'Help me', he: 'עזרה: לשמוע לאט', cls: 'quiet', fn: soundOut };
@@ -713,9 +730,12 @@
   }
   function fillVoices() {
     const sel = $('#sVoice'); if (!sel) return; sel.textContent = '';
-    Voice.list.forEach(v => { const o = el('option', '', v.name); o.value = v.name; sel.append(o); });
+    Voice.list.forEach(v => { const o = el('option', '', v.name.replace(/\s*\(.*$/, '') + (Voice.grade(v) > 1 ? ' · איכות גבוהה' : ' · בסיסי')); o.value = v.name; sel.append(o); });
     if (Voice.v) sel.value = Voice.v.name;
-    $('#sVoiceNote').textContent = Voice.list.length ? 'לקול איכותי יותר ב-iPad: הגדרות ‹ נגישות ‹ תוכן מוקרא ‹ קולות ‹ אנגלית (בריטניה), ולהוריד קול Enhanced.' : 'לא נמצא קול בריטי במכשיר. ב-iPad: הגדרות ‹ נגישות ‹ תוכן מוקרא ‹ קולות ‹ אנגלית (בריטניה).';
+    const best = Voice.list.length ? Voice.grade(Voice.list[0]) : 0;
+    $('#sVoiceNote').textContent = best > 1 ? 'נבחר קול בריטי באיכות גבוהה.'
+      : (best ? 'במכשיר מותקן רק קול בריטי בסיסי, והוא נשמע עמום. ' : 'לא נמצא קול בריטי במכשיר. ')
+        + 'לקול ברור: הגדרות ה-iPad ‹ נגישות ‹ תוכן מוקרא (Spoken Content / Read & Speak) ‹ קולות ‹ אנגלית ‹ אנגלית (בריטניה) ‹ לבחור Serena או Kate ולהוריד את הגרסה Premium או Enhanced. אחר כך לסגור ולפתוח את המשחק – הוא יבחר בקול החדש לבד.';
   }
   function renderChart(keys) {
     const W = 520, H = 190, L = 34, R = 34, T = 12, B = 26, pw = W - L - R, ph = H - T - B, n = keys.length;

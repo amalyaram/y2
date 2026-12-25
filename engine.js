@@ -24,7 +24,7 @@
   const dayKey = d => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
   function newState() {
-    return { v: 1, name: 'Shirly', unit: 0, stars: 0, stickers: [], streak: 0, lastDay: '', lessons: 0, set: { rate: 0.85, voice: '', ai: false }, items: {}, rev: 0 };
+    return { v: 1, name: 'Shirly', unit: 0, stars: 0, stickers: [], streak: 0, lastDay: '', lessons: 0, set: { rate: 0.95, voice: '', ai: false, v: 2 }, items: {}, rev: 0 };
   }
   function newDay(key, unit) {
     return { d: key, n: 0, ok: 0, ms: 0, lessons: 0, unit: unit || 0, k: {}, mic: [0, 0], self: 0, ai: 0, hard: {}, won: [], rev: {}, tips: {} };
