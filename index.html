@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>Road to Year 2</title>
+<meta name="claude:search" content="An English practice app for a young child on an iPad with a stylus, following the British primary phonics order from Reception to the end of Year 1. The child traces and writes letters and words on sky, grass and earth handwriting lines, fills in missing vowels and sounds, spells dictated words and reads words and sentences aloud. A grown-ups page in Hebrew shows a daily progress report. Also known as a phonics and handwriting trainer.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Year 2">
+<meta name="theme-color" content="#D4ECF9">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Grandstander:wght@500;700;800&family=Heebo:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ home ============ -->
+  <section id="home" class="view scroll">
+    <header class="bar">
+      <p class="brand">Road to Year 2</p>
+      <span class="chip sun" id="hStars" title="Stars">★ 0</span>
+      <span class="chip" id="hStreak" title="Days in a row">0 days</span>
+      <button class="hold" id="toParent" type="button"><span>Grown-ups</span><small lang="he" dir="rtl">הורים · לחיצה ארוכה</small></button>
+    </header>
+
+    <div class="hero" id="hero" aria-hidden="true"></div>
+
+    <div class="today">
+      <div class="today-text">
+        <p class="eyebrow">Today's lesson</p>
+        <h1 id="tTitle">New sounds</h1>
+        <p class="sub" id="tSub"></p>
+        <div class="meter" aria-hidden="true"><i id="tMeter"></i></div>
+      </div>
+      <button class="btn go" id="startLesson" type="button">Start<small lang="he" dir="rtl">מתחילים</small></button>
+    </div>
+
+    <h2>Practise one thing</h2>
+    <div class="tiles" id="tiles"></div>
+
+    <h2>The road</h2>
+    <div class="road" id="road"></div>
+
+    <h2 id="stickTitle">My stickers</h2>
+    <div class="stickers" id="stickers"></div>
+  </section>
+
+  <!-- ============ activity ============ -->
+  <section id="run" class="view" hidden>
+    <header class="bar">
+      <button class="round" id="quit" type="button" aria-label="Back to home">✕</button>
+      <div class="pips" id="pips" aria-hidden="true"></div>
+      <span class="chip sun" id="rStars">★ 0</span>
+    </header>
+    <div class="prompt">
+      <button class="round say" id="again" type="button" aria-label="Hear it again">
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="prompt-text"><p id="pText"></p><p class="he" id="pHe" lang="he" dir="rtl"></p></div>
+      <div class="pic" id="pPic" aria-hidden="true"></div>
+    </div>
+    <div class="stage">
+      <div class="card" id="card" hidden></div>
+      <div class="pad" id="pad" hidden></div>
+      <div class="toast" id="toast" role="status" hidden></div>
+    </div>
+    <footer class="actions" id="actions"></footer>
+  </section>
+
+  <!-- ============ round finished ============ -->
+  <section id="done" class="view scroll" hidden>
+    <div class="done-box">
+      <div class="done-sticker" id="dSticker" aria-hidden="true"></div>
+      <h1 id="dTitle">Lesson complete!</h1>
+      <p class="sub" id="dSub"></p>
+      <p class="he" id="dHe" lang="he" dir="rtl"></p>
+      <div class="done-new" id="dNew" hidden></div>
+      <div class="row">
+        <button class="btn go" id="dHome" type="button">Home</button>
+        <button class="btn" id="dMore" type="button">One more round</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ grown-ups (Hebrew) ============ -->
+  <section id="parent" class="view scroll" lang="he" dir="rtl" hidden>
+    <header class="bar">
+      <button class="round" id="pBack" type="button" aria-label="חזרה">✕</button>
+      <p class="brand">דוח התקדמות</p>
+      <span class="chip" id="pSync">נתונים מהמכשיר הזה</span>
+    </header>
+
+    <div class="p-grid">
+      <article class="panel wide">
+        <div class="panel-head">
+          <h2 id="pDayTitle">היום</h2>
+          <div class="days" id="pDays"></div>
+        </div>
+        <div class="tiles4" id="pTiles"></div>
+        <div id="pCats"></div>
+        <div id="pLists"></div>
+        <div class="advice" id="pAdvice"></div>
+        <div class="row">
+          <button class="btn small" id="pCopy" type="button">העתקת הדוח (לוואטסאפ)</button>
+          <button class="btn small" id="pAi" type="button" hidden>סיכום חכם של Claude</button>
+        </div>
+        <p class="note" id="pAiOut" hidden></p>
+      </article>
+
+      <article class="panel">
+        <h2>הדרך ל-Year 2</h2>
+        <p class="level" id="pLevel"></p>
+        <div class="meter big"><i id="pRoad"></i></div>
+        <p class="note" id="pRoadNote"></p>
+        <div id="pUnit"></div>
+      </article>
+
+      <article class="panel">
+        <h2>14 הימים האחרונים</h2>
+        <div id="pChart"></div>
+        <p class="note">עמודות: דקות תרגול. קו: אחוז הצלחה בניסיון ראשון.</p>
+      </article>
+
+      <article class="panel wide">
+        <h2>הגדרות</h2>
+        <div class="form">
+          <label for="sName">שם באנגלית</label><input id="sName" type="text" maxlength="16" dir="ltr" autocomplete="off">
+          <label for="sRate">מהירות דיבור</label><input id="sRate" type="range" min="0.6" max="1.1" step="0.05">
+          <label for="sVoice">קול בריטי</label><div><select id="sVoice"></select> <button class="btn small" id="sVoiceTest" type="button">השמעה</button><p class="note" id="sVoiceNote"></p></div>
+          <label for="sUnit">יחידה נוכחית</label><div><select id="sUnit"></select><p class="note">אפשר לדלג קדימה אם החומר קל מדי, או לחזור אחורה.</p></div>
+          <label>מיקרופון</label><div><button class="btn small" id="sMic" type="button">בדיקת מיקרופון</button><p class="note" id="sMicNote">לוחצים, מאשרים גישה, ואומרים מילה באנגלית. באישור הראשון הדף נטען מחדש.</p></div>
+          <label for="sAi">בדיקת כתב יד חכמה</label><div><label class="switch"><input id="sAi" type="checkbox"><span>Claude מסתכל על הכתיבה כשהבדיקה המקומית לא בטוחה</span></label><p class="note" id="sAiNote"></p></div>
+          <label>תרגול אות מסוימת</label><div class="letters" id="sLetters" dir="ltr"></div>
+          <label>איפוס</label><div><button class="btn small danger" id="sReset" type="button">מחיקת כל ההתקדמות</button><p class="note" id="sResetNote"></p></div>
+        </div>
+      </article>
+    </div>
+  </section>
+</div>
+
+<script src="glyphs.js"></script>
+<script src="curriculum.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
