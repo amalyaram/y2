@@ -57,6 +57,19 @@
     <h2>Maths films <small lang="he" dir="rtl">סרטוני הסבר · צפייה ואז תרגול</small></h2>
     <div class="tiles" id="mTiles"></div>
 
+    <h2>Science</h2>
+    <div class="today science">
+      <div class="today-text">
+        <p class="eyebrow">Today's science</p>
+        <h1 id="sTitle">Plants</h1>
+        <p class="sub" id="sSub"></p>
+        <div class="meter" aria-hidden="true"><i id="sMeter"></i></div>
+      </div>
+      <button class="btn go" id="startScience" type="button">Start<small lang="he" dir="rtl">מתחילים</small></button>
+    </div>
+    <h2>Science films <small lang="he" dir="rtl">סרטון, שאלות בתמונות ומילה לכתיבה</small></h2>
+    <div class="tiles" id="sTiles"></div>
+
     <h2 id="stickTitle">My stickers</h2>
     <div class="stickers" id="stickers"></div>
   </section>
@@ -145,6 +158,7 @@
           <label for="sVoice">קול בריטי</label><div><select id="sVoice"></select> <button class="btn small" id="sVoiceTest" type="button">השמעה</button><p class="note" id="sVoiceNote"></p></div>
           <label for="sUnit">יחידה נוכחית</label><div><select id="sUnit"></select><p class="note">אפשר לדלג קדימה אם החומר קל מדי, או לחזור אחורה.</p></div>
           <label for="sMu">שלב בחשבון</label><div><select id="sMu"></select><p class="note">כל שלב נפתח בסרטון הסבר. אפשר לדלג קדימה או לחזור.</p></div>
+          <label for="sSu">נושא במדעים</label><div><select id="sSu"></select><p class="note">נושאי Year 1: צמחים, בעלי חיים וגוף האדם, חומרים, עונות ומזג אוויר.</p></div>
           <label>מיקרופון</label><div><button class="btn small" id="sMic" type="button">בדיקת מיקרופון</button><p class="note" id="sMicNote">לוחצים, מאשרים גישה, ואומרים מילה באנגלית. באישור הראשון הדף נטען מחדש.</p></div>
           <label for="sAi">בדיקת כתב יד חכמה</label><div><label class="switch"><input id="sAi" type="checkbox"><span>Claude מסתכל על הכתיבה כשהבדיקה המקומית לא בטוחה</span></label><p class="note" id="sAiNote"></p></div>
           <label>תרגול אות מסוימת</label><div class="letters" id="sLetters" dir="ltr"></div>
@@ -158,6 +172,7 @@
 <script src="glyphs.js"></script>
 <script src="curriculum.js"></script>
 <script src="maths.js"></script>
+<script src="science.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>

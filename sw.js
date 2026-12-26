@@ -1,6 +1,6 @@
 /* Offline support for the installed (home-screen) copy. Own files: network first, saved copy when offline. Fonts: saved copy first. */
-const CACHE = 'road-y2-v6';
-const OWN = ['./', 'index.html', 'style.css', 'glyphs.js', 'curriculum.js', 'maths.js', 'engine.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const CACHE = 'road-y2-v7';
+const OWN = ['./', 'index.html', 'style.css', 'glyphs.js', 'curriculum.js', 'maths.js', 'science.js', 'engine.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(OWN)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

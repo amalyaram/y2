@@ -226,6 +226,12 @@
       t.textContent = str; t.classList.remove('mv-pop'); void t.getBoundingClientRect(); t.classList.add('mv-pop'); return t;
     }
     eq(str) { this.text('eq', 500, 86, str, 'mv-eq'); }
+    /* a picture (emoji) of a given size, centred on x, y */
+    pic(id, x, y, emoji, size) {
+      const t = this.texts[id] = this.el('text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'mv-pic' });
+      t.style.fontSize = (size || 64) + 'px'; t.textContent = emoji; return this.pop(t);
+    }
+    bump(id) { const t = this.texts[id]; if (!t) return; t.classList.remove('mv-pop', 'mv-glow'); void t.getBoundingClientRect(); t.classList.add('mv-glow'); }
     /* number line */
     line(lo, hi) {
       const L = this.L = { lo, hi, x0: 70, x1: 930, y: 350 }, small = hi - lo > 12;

@@ -1,7 +1,7 @@
 /* app.js — screens, the pencil pad, the activities, voice and microphone, saving, and the grown-ups report. */
 (function () {
   'use strict';
-  const Gl = window.Glyphs, C = window.Curriculum, E = window.Engine, M = window.Maths;
+  const Gl = window.Glyphs, C = window.Curriculum, E = window.Engine, M = window.Maths, Sc = window.Science;
   const G = Gl.G, UNITS = C.UNITS;
   const $ = (s, r) => (r || document).querySelector(s);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -475,7 +475,7 @@
   }
   let pad = null;
   function usePad(spec) { $('#card').hidden = true; $('#pad').hidden = false; if (!pad) pad = new Pad($('#pad')); pad.set(spec); return pad; }
-  function useCard() { $('#pad').hidden = true; const c = $('#card'); c.hidden = false; c.textContent = ''; return c; }
+  function useCard() { $('#pad').hidden = true; const c = $('#card'); c.hidden = false; c.className = 'card'; c.textContent = ''; return c; }
 
   const FRIENDS = ['🦄', '🐰', '🦋', '🌟', '🐱', '🌈', '🎀', '🧁', '🐥', '🌸'];
   const PAPER = ['#D62A72', '#7B4FD0', '#1C9C76', '#FFC933', '#2F7DB5', '#E36A32'];
@@ -501,11 +501,11 @@
     q: [], i: 0, lesson: false, round: '', tries: 0, hinted: false, t0: 0, info: null, marks: [], say: null, busy: false, starsAtStart: 0,
     start(q, o) {
       o = o || {}; if (!q.length) return;
-      this.q = q; this.i = o.i || 0; this.lesson = !!o.lesson; this.maths = !!o.maths; this.round = o.round || ''; this.marks = o.marks || []; this.starsAtStart = o.starsAtStart == null ? S.stars : o.starsAtStart; this.stat = o.stat || { n: 0, ok: 0 };
+      this.q = q; this.i = o.i || 0; this.lesson = !!o.lesson; this.maths = !!o.maths; this.sci = !!o.sci; this.round = o.round || ''; this.marks = o.marks || []; this.starsAtStart = o.starsAtStart == null ? S.stars : o.starsAtStart; this.stat = o.stat || { n: 0, ok: 0 };
       show('run'); this.go();
     },
     go() {
-      const t = this.q[this.i]; Vid.stop(); $('#card').classList.remove('film'); this.tries = 0; this.hinted = false; this.busy = false; this.reveal = null; this.t0 = Date.now(); this.info = { rev: [], tips: [] };
+      const t = this.q[this.i]; Vid.stop(); Quiz.gen++; this.tries = 0; this.hinted = false; this.busy = false; this.reveal = null; this.t0 = Date.now(); this.info = { rev: [], tips: [] };
       $('#toast').hidden = true; $('#rStars').textContent = '★ ' + S.stars;
       const pips = $('#pips'); pips.textContent = ''; this.q.forEach((_, k) => { const p = el('i', k < this.i ? (this.marks[k] ? 'good' : 'soso') : k === this.i ? 'now' : ''); pips.append(p); });
       $('#run').dataset.kind = E.CAT_OF[t.k] || 'film';
@@ -533,9 +533,9 @@
     finish() {
       const day = Store.today(); let sticker = '⭐'; const before = S.unit;
       if (this.lesson) { day.lessons++; S.lessons++; sticker = STICKERS[(S.stickers.length) % STICKERS.length]; S.stickers.push(sticker); S.stars += 5; }
-      const muBefore = M.mu(S);
+      const muBefore = M.mu(S), suBefore = Sc.su(S);
       while (E.maybeAdvance(S)) { /* may clear more than one unit */ }
-      M.advance(S);
+      M.advance(S); Sc.advance(S);
       day.unit = S.unit; Store.touch(null, day.d);
       Sfx.win(); show('done'); setTimeout(() => confetti($('#dSticker'), 44), 250);
       const pctOk = this.stat.n ? Math.round(this.stat.ok / this.stat.n * 100) : 0;
@@ -543,12 +543,12 @@
       $('#dTitle').textContent = this.lesson ? 'Lesson complete!' : 'Round complete!';
       $('#dSub').textContent = `${this.stat.ok} of ${this.stat.n} right first time · ${S.stars - this.starsAtStart} stars earned`;
       $('#dHe').textContent = this.lesson ? 'השיעור היומי הושלם. כל הכבוד!' : 'סיימת את הסבב.';
-      const nw = $('#dNew'), moved = S.unit !== before || M.mu(S) !== muBefore; nw.hidden = !moved;
-      if (moved) nw.textContent = M.mu(S) !== muBefore ? 'New in maths: ' + M.SKILLS[M.mu(S)].title : 'New on the road: ' + UNITS[S.unit].title;
+      const nw = $('#dNew'), moved = S.unit !== before || M.mu(S) !== muBefore || Sc.su(S) !== suBefore; nw.hidden = !moved;
+      if (moved) nw.textContent = Sc.su(S) !== suBefore ? 'New in science: ' + Sc.TOPICS[Sc.su(S)].title : M.mu(S) !== muBefore ? 'New in maths: ' + M.SKILLS[M.mu(S)].title : 'New on the road: ' + UNITS[S.unit].title;
       Voice.speak(this.lesson ? `Lesson complete, ${S.name}! ${pctOk >= 80 ? 'What a star you are!' : 'Good work today!'}` : 'Round complete. Well done!', moved ? 'You have unlocked something new!' : '');
       this.q = [];
     },
-    snapshot() { return this.q.length && view === 'run' ? { q: this.q, i: this.i, lesson: this.lesson, maths: this.maths, round: this.round, marks: this.marks, starsAtStart: this.starsAtStart, stat: this.stat } : null; }
+    snapshot() { return this.q.length && view === 'run' ? { q: this.q, i: this.i, lesson: this.lesson, maths: this.maths, sci: this.sci, round: this.round, marks: this.marks, starsAtStart: this.starsAtStart, stat: this.stat } : null; }
   };
 
   /* ---------- writing tasks ---------- */
@@ -594,10 +594,10 @@
     gen: 0, paused: false,
     stop() { this.gen++; this.paused = false; },
     /* Plays every step; false if it was stopped or replaced before the end. */
-    async play(svg, sub, skill, q) {
+    async play(svg, sub, steps) {
       const gen = ++this.gen; this.paused = false;
       const st = new M.Stage(svg);
-      for (const step of M.scene(skill, q)) {
+      for (const step of steps) {
         while (this.paused && gen === this.gen) await sleep(150);
         if (gen !== this.gen || view !== 'run') return false;
         step.draw(st); sub.textContent = step.say;
@@ -608,30 +608,69 @@
       return gen === this.gen;
     }
   };
-  /* Show the film for q. After it: watch again, another example, or carry on (o.next, labelled o.go). */
-  function watch(skill, q, o) {
-    const sk = M.byId[skill], c = useCard(), fresh = () => sk.make(Math.random);
-    c.classList.add('film');
-    c.innerHTML = `<span class="tag">${esc(sk.title)}</span><svg class="mv" viewBox="0 0 1000 480" role="img" aria-label="${esc(M.full(q))}"></svg><p class="mv-sub" id="mvSub" aria-live="polite"></p>`;
-    $('#pText').textContent = 'Watch and listen.'; $('#pHe').textContent = sk.he; showPic('');
+  /* A film: {title, he, aria, steps(), fresh()} — fresh gives another example of the same kind, where there is one. */
+  const sumFilm = (id, q) => ({ title: M.byId[id].title, he: M.byId[id].he, aria: M.full(q), steps: () => M.scene(id, q), fresh: () => sumFilm(id, M.byId[id].make(Math.random)) });
+  const sciFilm = id => ({ title: Sc.byId[id].title, he: Sc.byId[id].he, steps: () => Sc.scene(id) });
+  /* Show a film. After it: watch again, another example, or carry on (o.next, labelled o.go). */
+  function watch(film, o) {
+    const c = useCard(); c.classList.add('film');
+    c.innerHTML = `<span class="tag">${esc(film.title)}</span><svg class="mv" viewBox="0 0 1000 480" role="img" aria-label="${esc(film.aria || film.title)}"></svg><p class="mv-sub" id="mvSub" aria-live="polite"></p>`;
+    $('#pText').textContent = 'Watch and listen.'; $('#pHe').textContent = film.he; showPic('');
     const svg = $('svg', c), sub = $('#mvSub');
     const pause = { label: 'Pause', he: 'עצירה', cls: 'quiet', fn: b => { Vid.paused = !Vid.paused; if (Vid.paused) Voice.stop(); b.firstChild.textContent = Vid.paused ? 'Play' : 'Pause'; b.lastChild.textContent = Vid.paused ? 'המשך' : 'עצירה'; } };
-    const go = { label: o.go, he: o.goHe, cls: 'go', fn: () => { Vid.stop(); Voice.stop(); c.classList.remove('film'); o.next(); } };
-    const start = async qq => {
-      q = qq; setActions([pause, go]);
-      if (await Vid.play(svg, sub, skill, q)) setActions([{ label: 'Watch again', he: 'לראות שוב', cls: 'hear', fn: () => start(q) }, o.more ? { label: 'Another one', he: 'דוגמה אחרת', cls: 'quiet', fn: () => start(fresh()) } : null, go]);
+    const go = { label: o.go, he: o.goHe, cls: 'go', fn: () => { Vid.stop(); Voice.stop(); o.next(); } };
+    const start = async f => {
+      film = f; setActions([pause, go]);
+      if (await Vid.play(svg, sub, film.steps())) setActions([{ label: 'Watch again', he: 'לראות שוב', cls: 'hear', fn: () => start(film) }, o.more && film.fresh ? { label: 'Another one', he: 'דוגמה אחרת', cls: 'quiet', fn: () => start(film.fresh()) } : null, go]);
     };
-    Run.say = () => start(q); start(q);
+    Run.say = () => start(film); start(film);
   }
+  const afterFilm = () => ({ more: true, go: Run.i < Run.q.length - 1 ? 'Now I try' : 'Finish', goHe: Run.i < Run.q.length - 1 ? 'עכשיו אני' : 'סיום', next: () => { Run.marks[Run.i] = true; Run.next(); } });
+  /* Look – Say – Cover – Write – Check, for words learnt whole. */
+  function lookCoverWrite(w, tag, what, pic) {
+    const look = () => {
+      const c = useCard(); c.innerHTML = `<span class="tag">${esc(tag)}</span>` + (pic ? `<div class="sq-pic small">${pic}</div>` : '') + modelSVG(w, { xh: 70 });
+      setPrompt(`Look at the ${what}. Say it. Then it hides.`, 'Look – Say – Cover – Write – Check', '', () => Voice.speak(`Look at the ${what}.`, w, 'Say it. Then it hides.'));
+      setActions([{ label: 'Hide it. I am ready', he: 'להסתיר, אני מוכנה', cls: 'go', fn: write }]);
+    };
+    const write = () => {
+      setPrompt('Now write it from memory.', 'לכתוב מהזיכרון', pic || '', () => Voice.speak('Now write', w));
+      writing({ cells: [...w].map(ch => ({ ch })), maxXh: 84 }, w, [hearBtn(w), { label: 'Look again', he: 'להציץ שוב', cls: 'quiet', fn: () => { Run.hinted = true; look(); } }]);
+    };
+    look();
+  }
+  const Quiz = { gen: 0 };
 
   const ACT = {
     /* a maths film on its own: nothing to mark */
-    mvid(t) { watch(t.skill, t.q, { more: true, go: Run.i < Run.q.length - 1 ? 'Now I try' : 'Finish', goHe: Run.i < Run.q.length - 1 ? 'עכשיו אני' : 'סיום', next: () => { Run.marks[Run.i] = true; Run.next(); } }); },
+    mvid(t) { watch(sumFilm(t.skill, t.q), afterFilm()); },
+    sfilm(t) { watch(sciFilm(t.topic), afterFilm()); },
+    /* science: a picture question, answered by tapping */
+    sq(t) {
+      const q = t.q, c = useCard(); c.classList.add('quiz');
+      c.innerHTML = (q.plant ? '<svg class="mv plant" viewBox="330 95 340 372" role="img" aria-label="a plant"></svg>' : q.pic ? `<div class="sq-pic">${q.pic}</div>` + (q.name ? `<p class="sq-name">${esc(q.name)}</p>` : '') : '') + '<div class="sq-opts"></div>';
+      if (q.plant) Sc.plant(new M.Stage($('svg', c)), Sc.PLANT_PARTS, q.plant);
+      const box = $('.sq-opts', c), btns = q.opts.map(o => { const b = el('button', 'sq-opt' + (o.e ? '' : ' text')); b.type = 'button'; if (o.e) b.append(el('span', 'sq-e', o.e)); b.append(el('b', '', o.t)); box.append(b); return b; });
+      /* the question, then each choice read out while it lights up — she cannot read "herbivore" yet */
+      const readOut = async () => {
+        const g = ++Quiz.gen; btns.forEach(b => b.classList.remove('saying')); await Voice.speak(q.ask);
+        for (let i = 0; i < btns.length; i++) { if (g !== Quiz.gen || view !== 'run' || Run.q[Run.i] !== t) return; btns[i].classList.add('saying'); await Voice.speak(q.opts[i].t); btns[i].classList.remove('saying'); await sleep(120); }
+      };
+      setPrompt(q.ask, Sc.byId[t.topic].he, '', readOut); setActions([]);
+      btns.forEach((b, i) => { b.onclick = () => {
+        if (Run.busy) return; Quiz.gen++; btns.forEach(x => x.classList.remove('saying'));
+        if (i === q.right) { b.classList.add('right'); return Run.win(q.yes); }
+        b.classList.add('wrong'); b.disabled = true; Run.miss(); Voice.speak(q.opts[i].t + '.', any(AGAIN));
+        if (Run.tries >= 2) btns[q.right].classList.add('hint');
+      }; });
+    },
+    /* science: a key word, learnt whole */
+    sword(t) { lookCoverWrite(t.word, 'Science word', 'science word', t.pic); },
     /* a sum: it is printed on the lines, she writes the answer */
     math(t) {
       const q = t.q, sk = M.byId[t.skill];
       setPrompt(q.ask, sk.he, '', () => Voice.speak(q.ask));
-      const how = { label: 'Show me how', he: 'סרטון הסבר לתרגיל הזה', cls: 'hear', id: 'howBtn', fn: () => { Run.hinted = true; watch(t.skill, q, { go: 'Back to my sum', goHe: 'חזרה לתרגיל', next: () => ACT.math(t) }); } };
+      const how = { label: 'Show me how', he: 'סרטון הסבר לתרגיל הזה', cls: 'hear', id: 'howBtn', fn: () => { Run.hinted = true; watch(sumFilm(t.skill, q), { go: 'Back to my sum', goHe: 'חזרה לתרגיל', next: () => ACT.math(t) }); } };
       writing({ cells: M.cells(q), maxXh: 96, sum: true }, M.full(q), [how]);
     },
     nform(t) { ACT.form(t); },
@@ -670,19 +709,7 @@
       writing({ cells: [...w].map(ch => ({ ch })), buttons: buttonsFor(t.word), maxXh: 84 }, w, [hearBtn(w)]);
     },
     /* look, say, cover, write, check */
-    twrite(t) {
-      const w = t.word;
-      const look = (ms, then) => {
-        const c = useCard(); c.innerHTML = '<span class="tag">Tricky word</span>' + modelSVG(w, { xh: 70 });
-        setPrompt('Look at the tricky word. Say it. Then it hides.', 'Look – Say – Cover – Write – Check', '', () => Voice.speak('Look at the tricky word.', w, 'Say it. Then it hides.'));
-        setActions([{ label: 'Hide it. I am ready', he: 'להסתיר, אני מוכנה', cls: 'go', fn: then }]);
-      };
-      const write = () => {
-        setPrompt('Now write it from memory.', 'לכתוב מהזיכרון', '', () => Voice.speak('Now write', w));
-        writing({ cells: [...w].map(ch => ({ ch })), maxXh: 84 }, w, [hearBtn(w), { label: 'Look again', he: 'להציץ שוב', cls: 'quiet', fn: () => { Run.hinted = true; look(0, write); } }]);
-      };
-      look(0, write);
-    },
+    twrite(t) { lookCoverWrite(t.word, 'Tricky word', 'tricky word'); },
     swrite(t) {
       const text = 'Listen. Write the sentence.';
       setPrompt(text, 'אות גדולה בהתחלה · רווח בין מילים · נקודה בסוף', '', () => Voice.speak(text, t.text, { pause: 700 }, { t: t.text, rate: 0.9 }));
@@ -759,6 +786,17 @@
       b.onclick = () => { Sfx.tap(); Run.start(M.round(sk.id), { round: 'maths:' + sk.id }); };
       mt.append(b);
     });
+    const si = Sc.su(S), top = Sc.TOPICS[si];
+    $('#sTitle').textContent = top.title;
+    $('#sSub').textContent = `Topic ${si + 1} of ${Sc.TOPICS.length} · a short film, picture questions, two words to write · about 6 minutes`;
+    $('#sMeter').style.width = Math.round(Sc.progress(S, si).pct * 100) + '%';
+    const stl = $('#sTiles'); stl.textContent = '';
+    Sc.TOPICS.forEach((tp, i) => {
+      const b = el('button', 'tile film' + (i === si ? ' now' : '')); b.type = 'button'; b.append(el('span', 'tile-pic', tp.pic), el('b', '', tp.title));
+      const sm = el('small', '', tp.he.split(' – ')[0]); sm.lang = 'he'; sm.dir = 'rtl'; b.append(sm);
+      b.onclick = () => { Sfx.tap(); Run.start(Sc.round(tp.id), { round: 'sci:' + tp.id }); };
+      stl.append(b);
+    });
     const road = $('#road'); road.textContent = ''; let stage = -1;
     UNITS.forEach((x, i) => { if (x.stage !== stage) { stage = x.stage; road.append(el('span', 'stage-tag', C.STAGES[stage].name)); } const st = el('span', 'stone' + (i < S.unit ? ' done' : i === S.unit ? ' now' : ''), String(i + 1)); st.title = x.title; road.append(st); });
     road.append(el('span', 'flag', 'Year 2'));
@@ -767,10 +805,11 @@
   }
   function startLesson() { Sfx.tap(); const q = E.planLesson(S); Run.start(q, { lesson: true }); }
   function startMaths() { Sfx.tap(); Run.start(M.plan(S), { lesson: true, maths: true }); }
+  function startScience() { Sfx.tap(); Run.start(Sc.plan(S), { lesson: true, sci: true }); }
   /* The same kind of practice again, whichever it was. */
   function again() {
-    const r = Run.round, q = Run.maths ? M.plan(S) : r.startsWith('maths:') ? M.round(r.slice(6)) : r ? E.planRound(S, r) : E.planLesson(S);
-    if (q.length) Run.start(q, { lesson: !r, maths: Run.maths, round: r }); else { show('home'); renderHome(); }
+    const r = Run.round, q = Run.maths ? M.plan(S) : Run.sci ? Sc.plan(S) : r.startsWith('maths:') ? M.round(r.slice(6)) : r.startsWith('sci:') ? Sc.round(r.slice(4)) : r ? E.planRound(S, r) : E.planLesson(S);
+    if (q.length) Run.start(q, { lesson: !r, maths: Run.maths, sci: Run.sci, round: r }); else { show('home'); renderHome(); }
   }
 
   /* ================= grown-ups ================= */
@@ -821,6 +860,7 @@
     $('#sName').value = S.name; $('#sRate').value = S.set.rate; $('#sAi').checked = !!S.set.ai;
     const su = $('#sUnit'); su.textContent = ''; UNITS.forEach((x, i) => { const o = el('option', '', `${i + 1}. ${x.title.replace(/_/g, '-')} (${C.STAGES[x.stage].name})`); o.value = i; su.append(o); }); su.value = S.unit;
     const sm = $('#sMu'); sm.textContent = ''; M.SKILLS.forEach((x, i) => { const o = el('option', '', `${i + 1}. ${x.title} · ${x.he}`); o.value = i; sm.append(o); }); sm.value = M.mu(S);
+    const ss = $('#sSu'); ss.textContent = ''; Sc.TOPICS.forEach((x, i) => { const o = el('option', '', `${i + 1}. ${x.title} · ${x.he.split(' – ')[0]}`); o.value = i; ss.append(o); }); ss.value = Sc.su(S);
     fillVoices();
     const lt = $('#sLetters'); lt.textContent = '';
     [...Gl.LOWER + Gl.UPPER].forEach(ch => { const key = (Gl.UPPER.includes(ch) ? 'F_' : 'f_') + ch, b = el('button', (S.items[key] || [0])[0] >= E.MASTERED ? 'known' : '', ch); b.type = 'button'; b.onclick = () => Run.start([{ k: 'form', ch, key, teach: true }], { round: 'letters' }); lt.append(b); });
@@ -860,6 +900,7 @@
     $('#sVoiceTest').onclick = () => Voice.speak(`Hello ${S.name}! Shall we read and write today?`);
     $('#sUnit').addEventListener('change', e => { S.unit = +e.target.value; Store.touch(); renderParent(); });
     $('#sMu').addEventListener('change', e => { S.mu = +e.target.value; Store.touch(); renderParent(); });
+    $('#sSu').addEventListener('change', e => { S.su = +e.target.value; Store.touch(); renderParent(); });
     $('#sMic').onclick = async () => {
       const note = $('#sMicNote'); if (!SR) return;
       note.textContent = 'מקשיב… אמרו מילה באנגלית.'; Ear.off = false;
@@ -888,7 +929,7 @@
   /* ================= start ================= */
   function boot(saved) {
     Store.loadLocal(); S = Store.S; Voice.init();
-    $('#startLesson').onclick = startLesson; $('#startMaths').onclick = startMaths;
+    $('#startLesson').onclick = startLesson; $('#startMaths').onclick = startMaths; $('#startScience').onclick = startScience;
     $('#quit').onclick = () => { Run.q = []; show('home'); renderHome(); };
     $('#again').onclick = () => { if (Run.say) Run.say(); };
     $('#dHome').onclick = () => { show('home'); renderHome(); };

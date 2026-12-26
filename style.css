@@ -33,6 +33,8 @@ h2:nth-of-type(2)::before { background: var(--lilac-deep); }
 h2:nth-of-type(3)::before { background: var(--mint-deep); }
 h2:nth-of-type(4)::before { background: var(--sun); }
 h2:nth-of-type(5)::before { background: var(--peach-deep); }
+h2:nth-of-type(6)::before { background: var(--sky-deep); }
+h2:nth-of-type(7)::before { background: var(--lilac-deep); }
 #parent h2::before { display: none; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--sky-deep); outline-offset: 2px; }
@@ -200,6 +202,37 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 @keyframes mvpop { from { transform: scale(.3); opacity: 0; } }
 @keyframes mvglow { 50% { transform: scale(1.25); } }
 .today.maths .eyebrow { color: var(--sky-deep); }
+.today.science { background: linear-gradient(115deg, var(--lemon), var(--peach)); border-color: var(--peach-deep); box-shadow: 0 5px 0 var(--peach-deep); }
+.today.science .eyebrow { color: var(--peach-deep); }
+.tile-pic { display: flex; align-items: center; justify-content: center; height: 74px; font-size: 46px; line-height: 1; background: rgba(255, 255, 255, .6); }
+/* science: films and picture questions */
+.mv-head { font-size: 50px; font-weight: 800; }
+.mv-cap { font-size: 34px; font-weight: 800; }
+.mv-cap.small { font-size: 26px; }
+.pl.soil { fill: var(--earth); stroke: var(--earth-deep); stroke-width: 4; }
+.pl.roots path { fill: none; stroke: var(--earth-deep); stroke-width: 8; stroke-linecap: round; }
+.pl.stem { fill: none; stroke: var(--grass-deep); stroke-width: 14; stroke-linecap: round; }
+.pl.leaf ellipse { fill: #6DBB4A; stroke: var(--grass-deep); stroke-width: 4; }
+.pl.flower .petal { fill: #F06BA8; stroke: var(--red-deep); stroke-width: 3; }
+.pl.flower .eye { fill: var(--sun); stroke: var(--lemon-deep); stroke-width: 3; }
+.pl.dim { opacity: .3; }
+.card.quiz { gap: 14px; padding: 14px 16px; }
+.mv.plant { flex: 1; min-height: 0; max-height: 46%; width: auto; max-width: 100%; aspect-ratio: 340 / 372; }
+.sq-pic { font-size: clamp(64px, 14vh, 130px); line-height: 1.1; white-space: nowrap; }
+.sq-pic.small { font-size: clamp(44px, 9vh, 76px); }
+.sq-name { font: 700 24px/1 var(--display); margin-top: -8px; }
+.sq-opts { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: stretch; width: 100%; }
+.sq-opt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 150px; min-height: 84px; padding: 12px 20px; border-radius: 20px;
+  background: var(--white); border: 3px solid var(--tint-deep); box-shadow: 0 5px 0 var(--tint-deep); transition: transform .08s, box-shadow .08s, opacity .2s; }
+.sq-opt b { font: 700 clamp(18px, 2.4vw, 24px)/1.15 var(--display); }
+.sq-e { font-size: clamp(54px, 11vh, 96px); line-height: 1.1; }
+.sq-opt:active { transform: translateY(5px); box-shadow: 0 0 0 var(--tint-deep); }
+.sq-opt.saying { background: var(--lemon); transform: scale(1.06); }
+.sq-opt.right { background: #D5F5E3; border-color: var(--ok); box-shadow: 0 5px 0 var(--ok); }
+.sq-opt.wrong { opacity: .35; pointer-events: none; animation: shake .35s; }
+.sq-opt.hint { background: var(--lemon); animation: pulse 1s ease-in-out infinite; }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+#run[data-kind="sci"] { --tint: var(--mint); --tint-deep: var(--mint-deep); }
 h2 small { font: 400 13px/1.2 var(--hebrew); color: var(--ink-soft); margin-inline-start: 8px; }
 .tile.film.now { box-shadow: 0 4px 0 var(--td), 0 0 0 5px var(--sun); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; min-height: 68px; }
@@ -282,7 +315,7 @@ h2 small { font: 400 13px/1.2 var(--hebrew); color: var(--ink-soft); margin-inli
   .pic { font-size: 44px; min-width: 52px; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .model.write .st, .done-sticker, .btn.listening, .pic.pop, .mv-pop, .mv-glow, .hero::before, .toast.good { animation: none; }
+  .model.write .st, .done-sticker, .btn.listening, .pic.pop, .mv-pop, .mv-glow, .hero::before, .toast.good, .sq-opt.wrong, .sq-opt.hint { animation: none; }
   .confetti { display: none; }
   .mv-hop, .mv-spot { transition: none; }
   .meter i { transition: none; }
