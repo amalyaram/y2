@@ -1,7 +1,7 @@
 /* app.js — screens, the pencil pad, the activities, voice and microphone, saving, and the grown-ups report. */
 (function () {
   'use strict';
-  const Gl = window.Glyphs, C = window.Curriculum, E = window.Engine;
+  const Gl = window.Glyphs, C = window.Curriculum, E = window.Engine, M = window.Maths;
   const G = Gl.G, UNITS = C.UNITS;
   const $ = (s, r) => (r || document).querySelector(s);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -254,6 +254,8 @@
 
   /* ================= the pencil pad ================= */
   const MARKS = '.,!?\'';
+  /* [sky left, grass right, earth left, sky right] */
+  const GARDEN = [['☀️', '🌷', '🐛', '☁️'], ['🌈', '🌼', '🐌', '🦋'], ['⛅', '🌸', '🐞', '🐦'], ['🎈', '🍄', '🐜', '🐝'], ['⭐', '🌻', '🥕', '🪁'], ['🌙', '🐇', '🍓', '✨']];
   class Pad {
     constructor(host) {
       this.host = host; this.g = el('canvas'); this.c = el('canvas'); host.append(this.g, this.c);
@@ -266,7 +268,7 @@
       c.addEventListener('contextmenu', e => e.preventDefault());
       new ResizeObserver(() => this.resize()).observe(host);
     }
-    set(spec) { cancelAnimationFrame(this.raf); this.spec = spec; this.strokes = []; this.locked = false; this.onStroke = null; this.cells = spec.cells.map(c => Object.assign({}, c)); this.fit(true); }
+    set(spec) { cancelAnimationFrame(this.raf); Pad.turn = (Pad.turn || 0) + 1; this.deco = GARDEN[Pad.turn % GARDEN.length]; this.spec = spec; this.strokes = []; this.locked = false; this.onStroke = null; this.cells = spec.cells.map(c => Object.assign({}, c)); this.fit(true); }
     resize() { this.fit(false); }
     fit(force) {
       const r = this.host.getBoundingClientRect(); if (r.width < 20 || r.height < 20) return;
@@ -306,6 +308,15 @@
         g.strokeStyle = css('--sky-deep'); g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, r.base - 2 * xh); g.lineTo(W, r.base - 2 * xh); g.stroke();
         g.strokeStyle = css('--grass-deep'); g.setLineDash([10, 9]); g.beginPath(); g.moveTo(0, r.base - xh); g.lineTo(W, r.base - xh); g.stroke(); g.setLineDash([]);
         g.strokeStyle = css('--earth-deep'); g.lineWidth = 3; g.beginPath(); g.moveTo(0, r.base); g.lineTo(W, r.base); g.stroke();
+      });
+      // little garden friends in the margins, a different set each task; only where nobody writes
+      this.rows.forEach((r, ri) => {
+        const row = this.cells.filter(c => c.row === ri && !c.space); if (!row.length || !this.deco) return;
+        const room = Math.min(row[0].x, W - (row[row.length - 1].x + row[row.length - 1].w)), s = Math.min(xh * 0.62, 52);
+        if (room < s * 1.9) return;
+        g.font = s + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const lx = s * 0.95, rx = W - s * 0.95, d = this.deco;
+        g.fillText(d[0], lx, r.base - 1.5 * xh); g.fillText(d[3], rx, r.base - 1.5 * xh); g.fillText(d[1], rx, r.base - 0.48 * xh); g.fillText(d[2], lx, r.base + 0.5 * xh);
       });
       g.lineCap = 'round'; g.lineJoin = 'round';
       this.cells.forEach(c => {
@@ -449,7 +460,7 @@
   /* ================= screens ================= */
   const VIEWS = ['home', 'run', 'done', 'parent'];
   let view = 'home';
-  function show(name) { view = name; VIEWS.forEach(v => { $('#' + v).hidden = v !== name; }); if (name !== 'run') { Voice.stop(); Ear.stop(); } }
+  function show(name) { view = name; VIEWS.forEach(v => { $('#' + v).hidden = v !== name; }); if (name !== 'run') { Vid.stop(); Voice.stop(); Ear.stop(); } }
   let toastTimer = 0;
   function toast(msg, kind, ms) { const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (kind ? ' ' + kind : ''); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms || 2600); }
   function showPic(pic, pop) { const p = $('#pPic'); p.textContent = pic || ''; p.classList.remove('pop'); if (pic && pop) { void p.offsetWidth; p.classList.add('pop'); } }
@@ -466,7 +477,21 @@
   function usePad(spec) { $('#card').hidden = true; $('#pad').hidden = false; if (!pad) pad = new Pad($('#pad')); pad.set(spec); return pad; }
   function useCard() { $('#pad').hidden = true; const c = $('#card'); c.hidden = false; c.textContent = ''; return c; }
 
+  const FRIENDS = ['🦄', '🐰', '🦋', '🌟', '🐱', '🌈', '🎀', '🧁', '🐥', '🌸'];
+  const PAPER = ['#D62A72', '#7B4FD0', '#1C9C76', '#FFC933', '#2F7DB5', '#E36A32'];
+  /* A burst of paper pieces from the middle of an element. */
+  function confetti(from, n) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = from.getBoundingClientRect(), box = el('div', 'confetti'); box.style.transform = `translate(${r.left + r.width / 2}px, ${r.top + r.height / 2}px)`;
+    for (let i = 0; i < n; i++) {
+      const p = el('i'), a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 170;
+      p.style.setProperty('--c', PAPER[i % PAPER.length]); p.style.setProperty('--dx', Math.cos(a) * d + 'px'); p.style.setProperty('--dy', Math.sin(a) * d * 0.8 + 60 + 'px');
+      p.style.setProperty('--r', Math.random() * 720 - 360 + 'deg'); p.style.setProperty('--t', 0.7 + Math.random() * 0.5 + 's'); box.append(p);
+    }
+    document.body.append(box); setTimeout(() => box.remove(), 1400);
+  }
   const PRAISE = ['Brilliant!', 'Well done!', 'Super work!', 'Lovely!', 'Spot on!', 'Top marks!', 'Fantastic!', 'You did it!', 'Splendid!'];
+  const SUM_AGAIN = ['Not quite. Have another go.', 'Check again. Count carefully.', 'Nearly. Try once more.'];
   const AGAIN = ['Nearly. Have another go.', 'Not quite. Try again.', 'Good try. Once more.'];
   const any = a => a[Math.floor(Math.random() * a.length)];
   const STICKERS = ['🚌', '👑', '☂️', '🏰', '🦊', '💂', '🎡', '🍓', '🦔', '🚂', '⚽', '🧸', '🌈', '🦉', '🍎', '🚀', '🐝', '🌻', '🎈', '🦄', '🐿️', '🍰', '🎠', '🪁'];
@@ -476,13 +501,14 @@
     q: [], i: 0, lesson: false, round: '', tries: 0, hinted: false, t0: 0, info: null, marks: [], say: null, busy: false, starsAtStart: 0,
     start(q, o) {
       o = o || {}; if (!q.length) return;
-      this.q = q; this.i = o.i || 0; this.lesson = !!o.lesson; this.round = o.round || ''; this.marks = o.marks || []; this.starsAtStart = o.starsAtStart == null ? S.stars : o.starsAtStart; this.stat = o.stat || { n: 0, ok: 0 };
+      this.q = q; this.i = o.i || 0; this.lesson = !!o.lesson; this.maths = !!o.maths; this.round = o.round || ''; this.marks = o.marks || []; this.starsAtStart = o.starsAtStart == null ? S.stars : o.starsAtStart; this.stat = o.stat || { n: 0, ok: 0 };
       show('run'); this.go();
     },
     go() {
-      const t = this.q[this.i]; this.tries = 0; this.hinted = false; this.busy = false; this.reveal = null; this.t0 = Date.now(); this.info = { rev: [], tips: [] };
+      const t = this.q[this.i]; Vid.stop(); $('#card').classList.remove('film'); this.tries = 0; this.hinted = false; this.busy = false; this.reveal = null; this.t0 = Date.now(); this.info = { rev: [], tips: [] };
       $('#toast').hidden = true; $('#rStars').textContent = '★ ' + S.stars;
       const pips = $('#pips'); pips.textContent = ''; this.q.forEach((_, k) => { const p = el('i', k < this.i ? (this.marks[k] ? 'good' : 'soso') : k === this.i ? 'now' : ''); pips.append(p); });
+      $('#run').dataset.kind = E.CAT_OF[t.k] || 'film';
       ACT[t.k](t);
     },
     miss() { this.tries++; Sfx.bad(); },
@@ -499,27 +525,30 @@
       const firstTry = this.tries === 0 && !this.hinted; this.record(firstTry);
       Sfx.good(); $('#rStars').textContent = '★ ' + S.stars; if (pad) pad.locked = true;
       const rv = this.reveal; if (rv) showPic(rv.pic, true);            // reading: the picture comes after she has read the word, never as a clue
-      toast(note || any(PRAISE), 'good', 1800); await Voice.speak(note || any(PRAISE), rv && rv.word); await sleep(rv ? 900 : 350); this.next();
+      const praise = note || any(PRAISE); toast(praise + ' ' + any(FRIENDS), 'good', 1800); confetti($('#toast'), 16);
+      await Voice.speak(praise, rv && rv.word); await sleep(rv ? 900 : 350); this.next();
     },
     async skip() { if (this.busy) return; this.busy = true; this.tries = Math.max(1, this.tries); this.record(false); this.next(); },
     next() { this.i++; if (this.i >= this.q.length) this.finish(); else this.go(); },
     finish() {
       const day = Store.today(); let sticker = '⭐'; const before = S.unit;
       if (this.lesson) { day.lessons++; S.lessons++; sticker = STICKERS[(S.stickers.length) % STICKERS.length]; S.stickers.push(sticker); S.stars += 5; }
+      const muBefore = M.mu(S);
       while (E.maybeAdvance(S)) { /* may clear more than one unit */ }
+      M.advance(S);
       day.unit = S.unit; Store.touch(null, day.d);
-      Sfx.win(); show('done');
+      Sfx.win(); show('done'); setTimeout(() => confetti($('#dSticker'), 44), 250);
       const pctOk = this.stat.n ? Math.round(this.stat.ok / this.stat.n * 100) : 0;
       $('#dSticker').textContent = sticker;
       $('#dTitle').textContent = this.lesson ? 'Lesson complete!' : 'Round complete!';
       $('#dSub').textContent = `${this.stat.ok} of ${this.stat.n} right first time · ${S.stars - this.starsAtStart} stars earned`;
       $('#dHe').textContent = this.lesson ? 'השיעור היומי הושלם. כל הכבוד!' : 'סיימת את הסבב.';
-      const nw = $('#dNew'); nw.hidden = S.unit === before;
-      if (S.unit !== before) nw.textContent = 'New on the road: ' + UNITS[S.unit].title;
-      Voice.speak(this.lesson ? `Lesson complete, ${S.name}! ${pctOk >= 80 ? 'What a star you are!' : 'Good work today!'}` : 'Round complete. Well done!', S.unit !== before ? 'You have unlocked something new!' : '');
+      const nw = $('#dNew'), moved = S.unit !== before || M.mu(S) !== muBefore; nw.hidden = !moved;
+      if (moved) nw.textContent = M.mu(S) !== muBefore ? 'New in maths: ' + M.SKILLS[M.mu(S)].title : 'New on the road: ' + UNITS[S.unit].title;
+      Voice.speak(this.lesson ? `Lesson complete, ${S.name}! ${pctOk >= 80 ? 'What a star you are!' : 'Good work today!'}` : 'Round complete. Well done!', moved ? 'You have unlocked something new!' : '');
       this.q = [];
     },
-    snapshot() { return this.q.length && view === 'run' ? { q: this.q, i: this.i, lesson: this.lesson, round: this.round, marks: this.marks, starsAtStart: this.starsAtStart, stat: this.stat } : null; }
+    snapshot() { return this.q.length && view === 'run' ? { q: this.q, i: this.i, lesson: this.lesson, maths: this.maths, round: this.round, marks: this.marks, starsAtStart: this.starsAtStart, stat: this.stat } : null; }
   };
 
   /* ---------- writing tasks ---------- */
@@ -528,7 +557,7 @@
     tail: ch => `The tail of ${sayLetter(ch)} goes down into the earth.`, case: ch => `Use a capital letter there. Make it tall.`, shape: () => any(AGAIN), empty: () => 'Fill in every box.'
   };
   const TIP = { tall: 'Tall letters reach the sky.', short: 'Small letters stay in the grass.', tail: 'Tails go down into the earth.', line: 'Sit your letters on the line.', dot: 'Remember the dot!' };
-  const sayLetter = ch => Gl.UPPER.includes(ch) ? 'capital ' + ch : MARKS.includes(ch) ? 'the mark' : 'the letter ' + ch.toUpperCase();
+  const sayLetter = ch => Gl.DIGITS.includes(ch) ? 'the number ' + ch : Gl.UPPER.includes(ch) ? 'capital ' + ch : MARKS.includes(ch) ? 'the mark' : 'the letter ' + ch.toUpperCase();
   function buttonsFor(word) { const sg = C.segment(word); return sg ? sg.map(x => ({ at: x.at, split: x.g.includes('_') })) : []; }
 
   /* Listening tasks: one tap says the word (or sentence) again, as often as she likes, with no penalty. */
@@ -548,18 +577,64 @@
         if (ok) { Run.info.ai = 1; p.mark(res.map(r => ({ i: r.i, res: { ok: true } }))); return Run.win(); }
       }
       Run.miss(); p.mark(res);
-      const first = bad[0], msg = (ISSUE[first.res.issue] || ISSUE.shape)(first.ch);
+      const first = bad[0], sum = spec.sum, msg = sum && first.res.issue !== 'empty' ? any(SUM_AGAIN) : (ISSUE[first.res.issue] || ISSUE.shape)(first.ch);
       toast(msg, 'warn', 3200); Voice.speak(msg);
       await sleep(1100); if (Run.busy) return;
       p.clearCells(bad.map(r => r.i)); p.unmark();
-      if (Run.tries >= 2) { p.ghost(bad.map(r => r.i)); Voice.speak('Trace over the grey letters.'); }
+      if (sum) { if (Run.tries >= 3) { p.ghost(bad.map(r => r.i)); Voice.speak('Here is the answer. Trace over it.'); } else if (Run.tries === 2) Voice.speak('Tap Show me how, and watch.'); }
+      else if (Run.tries >= 2) { p.ghost(bad.map(r => r.i)); Voice.speak('Trace over the grey letters.'); }
       if (Run.tries >= 3 && !$('#skipBtn')) { const b = el('button', 'btn quiet', 'Skip'); b.id = 'skipBtn'; b.type = 'button'; b.onclick = () => Run.skip(); $('#actions').prepend(b); }
     };
     setActions([...(extra || []), { label: 'Undo', he: 'ביטול קו', cls: 'quiet', fn: () => p.undo() }, { label: 'Rub out', he: 'מחיקה', cls: 'quiet', fn: () => p.clear() }, { label: 'Check', he: 'בדיקה', cls: 'go', fn: check }]);
     return p;
   }
 
+  /* ---------- maths films: an animated, spoken explanation of one sum ---------- */
+  const Vid = {
+    gen: 0, paused: false,
+    stop() { this.gen++; this.paused = false; },
+    /* Plays every step; false if it was stopped or replaced before the end. */
+    async play(svg, sub, skill, q) {
+      const gen = ++this.gen; this.paused = false;
+      const st = new M.Stage(svg);
+      for (const step of M.scene(skill, q)) {
+        while (this.paused && gen === this.gen) await sleep(150);
+        if (gen !== this.gen || view !== 'run') return false;
+        step.draw(st); sub.textContent = step.say;
+        await Promise.all([Voice.speak(step.say), sleep(700 + step.say.length * 22)]);
+        if (gen !== this.gen) return false;
+        await sleep(300);
+      }
+      return gen === this.gen;
+    }
+  };
+  /* Show the film for q. After it: watch again, another example, or carry on (o.next, labelled o.go). */
+  function watch(skill, q, o) {
+    const sk = M.byId[skill], c = useCard(), fresh = () => sk.make(Math.random);
+    c.classList.add('film');
+    c.innerHTML = `<span class="tag">${esc(sk.title)}</span><svg class="mv" viewBox="0 0 1000 480" role="img" aria-label="${esc(M.full(q))}"></svg><p class="mv-sub" id="mvSub" aria-live="polite"></p>`;
+    $('#pText').textContent = 'Watch and listen.'; $('#pHe').textContent = sk.he; showPic('');
+    const svg = $('svg', c), sub = $('#mvSub');
+    const pause = { label: 'Pause', he: 'עצירה', cls: 'quiet', fn: b => { Vid.paused = !Vid.paused; if (Vid.paused) Voice.stop(); b.firstChild.textContent = Vid.paused ? 'Play' : 'Pause'; b.lastChild.textContent = Vid.paused ? 'המשך' : 'עצירה'; } };
+    const go = { label: o.go, he: o.goHe, cls: 'go', fn: () => { Vid.stop(); Voice.stop(); c.classList.remove('film'); o.next(); } };
+    const start = async qq => {
+      q = qq; setActions([pause, go]);
+      if (await Vid.play(svg, sub, skill, q)) setActions([{ label: 'Watch again', he: 'לראות שוב', cls: 'hear', fn: () => start(q) }, o.more ? { label: 'Another one', he: 'דוגמה אחרת', cls: 'quiet', fn: () => start(fresh()) } : null, go]);
+    };
+    Run.say = () => start(q); start(q);
+  }
+
   const ACT = {
+    /* a maths film on its own: nothing to mark */
+    mvid(t) { watch(t.skill, t.q, { more: true, go: Run.i < Run.q.length - 1 ? 'Now I try' : 'Finish', goHe: Run.i < Run.q.length - 1 ? 'עכשיו אני' : 'סיום', next: () => { Run.marks[Run.i] = true; Run.next(); } }); },
+    /* a sum: it is printed on the lines, she writes the answer */
+    math(t) {
+      const q = t.q, sk = M.byId[t.skill];
+      setPrompt(q.ask, sk.he, '', () => Voice.speak(q.ask));
+      const how = { label: 'Show me how', he: 'סרטון הסבר לתרגיל הזה', cls: 'hear', id: 'howBtn', fn: () => { Run.hinted = true; watch(t.skill, q, { go: 'Back to my sum', goHe: 'חזרה לתרגיל', next: () => ACT.math(t) }); } };
+      writing({ cells: M.cells(q), maxXh: 96, sum: true }, M.full(q), [how]);
+    },
+    nform(t) { ACT.form(t); },
     /* watch → trace → write alone */
     form(t) {
       const ch = t.ch, g = G[ch], fam = Gl.FAMILY[g.f], known = !t.teach && (S.items[t.key] || [0])[0] >= 2, big = { maxXh: 118 };
@@ -673,6 +748,17 @@
       b.onclick = () => { Sfx.tap(); const q = E.planRound(S, id); if (q.length) Run.start(q, { round: id }); };
       tiles.append(b);
     });
+    const mi = M.mu(S), msk = M.SKILLS[mi];
+    $('#mTitle').textContent = msk.title;
+    $('#mSub').textContent = `Step ${mi + 1} of ${M.SKILLS.length} · a short film, then sums to write · about 8 minutes`;
+    $('#mMeter').style.width = Math.round(M.progress(S, mi).pct * 100) + '%';
+    const mt = $('#mTiles'); mt.textContent = '';
+    M.SKILLS.forEach((sk, i) => {
+      const b = el('button', 'tile film' + (i === mi ? ' now' : '')); b.type = 'button'; b.innerHTML = modelSVG(sk.demo, { xh: 15, label: '' });
+      b.append(el('b', '', sk.title)); const sm = el('small', '', sk.he.split(' – ')[0]); sm.lang = 'he'; sm.dir = 'rtl'; b.append(sm);
+      b.onclick = () => { Sfx.tap(); Run.start(M.round(sk.id), { round: 'maths:' + sk.id }); };
+      mt.append(b);
+    });
     const road = $('#road'); road.textContent = ''; let stage = -1;
     UNITS.forEach((x, i) => { if (x.stage !== stage) { stage = x.stage; road.append(el('span', 'stage-tag', C.STAGES[stage].name)); } const st = el('span', 'stone' + (i < S.unit ? ' done' : i === S.unit ? ' now' : ''), String(i + 1)); st.title = x.title; road.append(st); });
     road.append(el('span', 'flag', 'Year 2'));
@@ -680,6 +766,12 @@
     if (!S.stickers.length) sb.append(el('p', '', 'Finish a lesson to win your first sticker.')); else S.stickers.slice(-40).forEach(x => sb.append(el('span', '', x)));
   }
   function startLesson() { Sfx.tap(); const q = E.planLesson(S); Run.start(q, { lesson: true }); }
+  function startMaths() { Sfx.tap(); Run.start(M.plan(S), { lesson: true, maths: true }); }
+  /* The same kind of practice again, whichever it was. */
+  function again() {
+    const r = Run.round, q = Run.maths ? M.plan(S) : r.startsWith('maths:') ? M.round(r.slice(6)) : r ? E.planRound(S, r) : E.planLesson(S);
+    if (q.length) Run.start(q, { lesson: !r, maths: Run.maths, round: r }); else { show('home'); renderHome(); }
+  }
 
   /* ================= grown-ups ================= */
   let pDay = E.dayKey();
@@ -728,6 +820,7 @@
     // settings
     $('#sName').value = S.name; $('#sRate').value = S.set.rate; $('#sAi').checked = !!S.set.ai;
     const su = $('#sUnit'); su.textContent = ''; UNITS.forEach((x, i) => { const o = el('option', '', `${i + 1}. ${x.title.replace(/_/g, '-')} (${C.STAGES[x.stage].name})`); o.value = i; su.append(o); }); su.value = S.unit;
+    const sm = $('#sMu'); sm.textContent = ''; M.SKILLS.forEach((x, i) => { const o = el('option', '', `${i + 1}. ${x.title} · ${x.he}`); o.value = i; sm.append(o); }); sm.value = M.mu(S);
     fillVoices();
     const lt = $('#sLetters'); lt.textContent = '';
     [...Gl.LOWER + Gl.UPPER].forEach(ch => { const key = (Gl.UPPER.includes(ch) ? 'F_' : 'f_') + ch, b = el('button', (S.items[key] || [0])[0] >= E.MASTERED ? 'known' : '', ch); b.type = 'button'; b.onclick = () => Run.start([{ k: 'form', ch, key, teach: true }], { round: 'letters' }); lt.append(b); });
@@ -766,6 +859,7 @@
     $('#sVoice').addEventListener('change', e => { S.set.voice = e.target.value; Voice.choose(); Store.touch(); Voice.speak('Hello! I am your British voice.'); });
     $('#sVoiceTest').onclick = () => Voice.speak(`Hello ${S.name}! Shall we read and write today?`);
     $('#sUnit').addEventListener('change', e => { S.unit = +e.target.value; Store.touch(); renderParent(); });
+    $('#sMu').addEventListener('change', e => { S.mu = +e.target.value; Store.touch(); renderParent(); });
     $('#sMic').onclick = async () => {
       const note = $('#sMicNote'); if (!SR) return;
       note.textContent = 'מקשיב… אמרו מילה באנגלית.'; Ear.off = false;
@@ -794,11 +888,11 @@
   /* ================= start ================= */
   function boot(saved) {
     Store.loadLocal(); S = Store.S; Voice.init();
-    $('#startLesson').onclick = startLesson;
+    $('#startLesson').onclick = startLesson; $('#startMaths').onclick = startMaths;
     $('#quit').onclick = () => { Run.q = []; show('home'); renderHome(); };
     $('#again').onclick = () => { if (Run.say) Run.say(); };
     $('#dHome').onclick = () => { show('home'); renderHome(); };
-    $('#dMore').onclick = () => { const q = Run.round ? E.planRound(S, Run.round) : E.planLesson(S); if (q.length) Run.start(q, { lesson: !Run.round, round: Run.round }); else { show('home'); renderHome(); } };
+    $('#dMore').onclick = again;
     wireParent(); renderHome();
     if (saved && saved.run && saved.run.q && saved.run.q.length) Run.start(saved.run.q, saved.run);
     Store.connect();

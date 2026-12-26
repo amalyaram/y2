@@ -41,8 +41,21 @@
     <h2>Practise one thing</h2>
     <div class="tiles" id="tiles"></div>
 
-    <h2>The road</h2>
+    <h2>The reading road</h2>
     <div class="road" id="road"></div>
+
+    <h2>Maths</h2>
+    <div class="today maths">
+      <div class="today-text">
+        <p class="eyebrow">Today's maths</p>
+        <h1 id="mTitle">Adding</h1>
+        <p class="sub" id="mSub"></p>
+        <div class="meter" aria-hidden="true"><i id="mMeter"></i></div>
+      </div>
+      <button class="btn go" id="startMaths" type="button">Start<small lang="he" dir="rtl">מתחילים</small></button>
+    </div>
+    <h2>Maths films <small lang="he" dir="rtl">סרטוני הסבר · צפייה ואז תרגול</small></h2>
+    <div class="tiles" id="mTiles"></div>
 
     <h2 id="stickTitle">My stickers</h2>
     <div class="stickers" id="stickers"></div>
@@ -131,6 +144,7 @@
           <label for="sRate">מהירות דיבור</label><input id="sRate" type="range" min="0.8" max="1.1" step="0.05">
           <label for="sVoice">קול בריטי</label><div><select id="sVoice"></select> <button class="btn small" id="sVoiceTest" type="button">השמעה</button><p class="note" id="sVoiceNote"></p></div>
           <label for="sUnit">יחידה נוכחית</label><div><select id="sUnit"></select><p class="note">אפשר לדלג קדימה אם החומר קל מדי, או לחזור אחורה.</p></div>
+          <label for="sMu">שלב בחשבון</label><div><select id="sMu"></select><p class="note">כל שלב נפתח בסרטון הסבר. אפשר לדלג קדימה או לחזור.</p></div>
           <label>מיקרופון</label><div><button class="btn small" id="sMic" type="button">בדיקת מיקרופון</button><p class="note" id="sMicNote">לוחצים, מאשרים גישה, ואומרים מילה באנגלית. באישור הראשון הדף נטען מחדש.</p></div>
           <label for="sAi">בדיקת כתב יד חכמה</label><div><label class="switch"><input id="sAi" type="checkbox"><span>Claude מסתכל על הכתיבה כשהבדיקה המקומית לא בטוחה</span></label><p class="note" id="sAiNote"></p></div>
           <label>תרגול אות מסוימת</label><div class="letters" id="sLetters" dir="ltr"></div>
@@ -143,6 +157,7 @@
 
 <script src="glyphs.js"></script>
 <script src="curriculum.js"></script>
+<script src="maths.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>

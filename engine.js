@@ -4,6 +4,7 @@
   'use strict';
   const C = root.Curriculum || require('./curriculum.js');
   const Gl = root.Glyphs || require('./glyphs.js');
+  const M = root.Maths || require('./maths.js');
   const { UNITS, STAGES } = C;
 
   /* Report categories. */
@@ -14,9 +15,10 @@
     read: { he: 'קריאה בקול', icon: '🎤' },
     spell: { he: 'איות וכתיבת מילים', icon: '📝' },
     tricky: { he: 'מילים חריגות (tricky words)', icon: '⭐' },
-    sent: { he: 'משפטים – קריאה וכתיבה', icon: '💬' }
+    sent: { he: 'משפטים – קריאה וכתיבה', icon: '💬' },
+    math: { he: 'חשבון (maths)', icon: '🔢' }
   };
-  const CAT_OF = { form: 'form', gpc: 'gpc', vowel: 'vowel', read: 'read', alien: 'read', spell: 'spell', tread: 'tricky', twrite: 'tricky', sread: 'sent', swrite: 'sent' };
+  const CAT_OF = { form: 'form', gpc: 'gpc', vowel: 'vowel', read: 'read', alien: 'read', spell: 'spell', tread: 'tricky', twrite: 'tricky', sread: 'sent', swrite: 'sent', math: 'math', nform: 'math' };
   const GAP = [0, 0, 1, 2, 4, 8];          // days before an item in box b comes back
   const MASTERED = 3;
   /* She starts with every single-letter sound up to h b f l in play (bed, dog, sun…), not on s a t p alone:
@@ -30,7 +32,7 @@
   const dayKey = d => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
   function newState() {
-    return { v: 1, name: 'Shirly', unit: START_UNIT, stars: 0, stickers: [], streak: 0, lastDay: '', lessons: 0, set: { rate: 0.95, voice: '', ai: false, v: 2 }, items: {}, rev: 0, pl: 1 };
+    return { v: 1, name: 'Shirly', unit: START_UNIT, stars: 0, stickers: [], streak: 0, lastDay: '', lessons: 0, set: { rate: 0.95, voice: '', ai: false, v: 2 }, items: {}, rev: 0, pl: 1, mu: 0 };
   }
   function newDay(key, unit) {
     return { d: key, n: 0, ok: 0, ms: 0, lessons: 0, unit: unit || 0, k: {}, mic: [0, 0], self: 0, ai: 0, hard: {}, won: [], rev: {}, tips: {} };
@@ -166,10 +168,11 @@
 
   function label(key) {
     const i = key.indexOf('_'), pre = key.slice(0, i), rest = key.slice(i + 1);
+    if (pre === 'm' || pre === 'n') return M.label(key);
     if (pre === 'sr' || pre === 'sw') { const [uid, n] = rest.split('_'); const u = UNITS.find(x => x.id === uid); return u ? u.sent[+n] : rest; }
     return rest.replace('_', '-');
   }
-  const KIND_OF_KEY = { f: 'form', F: 'form', g: 'gpc', v: 'vowel', r: 'read', al: 'read', w: 'spell', tr: 'tricky', tw: 'tricky', sr: 'sent', sw: 'sent' };
+  const KIND_OF_KEY = { f: 'form', F: 'form', g: 'gpc', v: 'vowel', r: 'read', al: 'read', w: 'spell', tr: 'tricky', tw: 'tricky', sr: 'sent', sw: 'sent', m: 'math', n: 'math' };
   const catOfKey = key => KIND_OF_KEY[key.slice(0, key.indexOf('_'))];
 
   /* info: {ms, mic:true|false|undefined, self, ai, rev:[chars], tips:[names]} */
@@ -207,7 +210,7 @@
     if (!day.n) advice.push('היום עדיין לא היה תרגול. שיעור יומי אחד לוקח כ-10–15 דקות.');
     else {
       const weak = cats.filter(c => c.n >= 2 && c.pct < 60).sort((a, b) => a.pct - b.pct)[0];
-      if (weak) advice.push({ form: 'כדאי לתרגל יחד כתיבת אותיות: להתחיל תמיד מהנקודה הירוקה ולומר בקול את הכיוון ("round, up, and down").', gpc: 'לחזק את הקשר צליל–אות: לשאול במהלך היום "באיזה צליל מתחילה המילה…?"', vowel: 'לחזק תנועות: להאריך את הצליל האמצעי במילה (c-aaa-t) ולשאול איזו אות שומעים.', read: 'קריאה בקול: לקרוא יחד ספר קצר, ולתת לה "ללחוץ" על כל צליל ואז לחבר (sound it out, then blend).', spell: 'איות: לבקש ממנה "לספור צלילים על האצבעות" לפני הכתיבה (c-a-t = שלושה צלילים).', tricky: 'מילים חריגות נלמדות בצילום: Look – Say – Cover – Write – Check. שתיים–שלוש מילים ביום על פתק במקרר.', sent: 'משפטים: להזכיר – אות גדולה בהתחלה, רווח אצבע בין מילים, נקודה בסוף.' }[weak.id]);
+      if (weak) advice.push({ math: 'חשבון: לתרגל עם חפצים אמיתיים (קוביות, פסטה, מטבעות) – לספור קדימה ואחורה בקול, ולהראות חיבור וחיסור בידיים לפני שכותבים.', form: 'כדאי לתרגל יחד כתיבת אותיות: להתחיל תמיד מהנקודה הירוקה ולומר בקול את הכיוון ("round, up, and down").', gpc: 'לחזק את הקשר צליל–אות: לשאול במהלך היום "באיזה צליל מתחילה המילה…?"', vowel: 'לחזק תנועות: להאריך את הצליל האמצעי במילה (c-aaa-t) ולשאול איזו אות שומעים.', read: 'קריאה בקול: לקרוא יחד ספר קצר, ולתת לה "ללחוץ" על כל צליל ואז לחבר (sound it out, then blend).', spell: 'איות: לבקש ממנה "לספור צלילים על האצבעות" לפני הכתיבה (c-a-t = שלושה צלילים).', tricky: 'מילים חריגות נלמדות בצילום: Look – Say – Cover – Write – Check. שתיים–שלוש מילים ביום על פתק במקרר.', sent: 'משפטים: להזכיר – אות גדולה בהתחלה, רווח אצבע בין מילים, נקודה בסוף.' }[weak.id]);
       if (revs.length) advice.push('נצפו היפוכי אותיות (' + revs.map(r => r[0]).join(', ') + '). זה תקין בגיל הזה; עוזר לתרגל את שתי האותיות בנפרד, כל אחת עם משפט הכיוון שלה.');
       if (pc(day.ok, day.n) >= 90 && day.n >= 10) advice.push('הצלחה גבוהה מאוד היום – האלגוריתם יקדם אותה מהר יותר לחומר חדש.');
       if (day.self > day.mic[0] && day.self >= 3) advice.push('רוב הקריאה נבדקה בבדיקה עצמית ולא במיקרופון. כדאי לשבת לידה מדי פעם ולהקשיב.');
@@ -230,6 +233,7 @@
     L.push('');
     L.push('🎯 רמה: ' + levelHe(S));
     L.push('יחידה ' + (S.unit + 1) + ' מתוך ' + UNITS.length + ' (' + u.title + ') · ' + Math.round(prog.pct * 100) + '% מהיחידה · ' + Math.round(roadPct(S) * 100) + '% מהדרך ל-Year 2');
+    L.push('🔢 חשבון: שלב ' + (M.mu(S) + 1) + ' מתוך ' + M.SKILLS.length + ' (' + M.SKILLS[M.mu(S)].title + ') · ' + Math.round(M.roadPct(S) * 100) + '% מהדרך');
     L.push('');
     advice.forEach(a => L.push('💡 ' + a));
     return { mins, pct: pc(day.ok, day.n), cats, hard, won, revs, tips, advice, text: L.join('\n'), levelHe: levelHe(S), unit: u, prog, road: roadPct(S) };

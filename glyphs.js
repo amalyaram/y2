@@ -77,7 +77,31 @@
     ',': { w: 0.5, f: 'mark', s: [[[0.28, -0.08], [0.18, 0.25]]], say: 'A comma hangs under the line.' },
     '!': { w: 0.5, f: 'mark', s: [[[0.25, -2], [0.25, -0.5]], dot(0.25, -0.06)], say: 'Straight down. Then a dot.' },
     '?': { w: 0.95, f: 'mark', s: [[...arc(0.45, -1.55, 0.36, 0.42, -170, 60), [0.45, -0.85], [0.45, -0.5]], dot(0.45, -0.06)], say: 'Curl round, straight down. Then a dot.' },
-    "'": { w: 0.4, f: 'mark', s: [[[0.22, -2], [0.16, -1.6]]], say: 'A little flick up high.' }
+    "'": { w: 0.4, f: 'mark', s: [[[0.22, -2], [0.16, -1.6]]], say: 'A little flick up high.' },
+    // numbers: all tall, all start at the top
+    '0': { w: 1.1, f: 'digit', s: [arc(0.55, -1, 0.43, 1, -80, -440)], say: 'Round and round, back to the top.' },
+    '1': { w: 0.7, f: 'digit', s: [[[0.35, -2], [0.35, 0]]], say: 'Start at the top. Straight down.' },
+    '2': { w: 1.1, f: 'digit', s: [[...arc(0.52, -1.48, 0.4, 0.52, -165, 35), [0.1, 0], [1.0, 0]]], say: 'Round the top, slide down, and across.' },
+    '3': { w: 1.1, f: 'digit', s: [[...arc(0.48, -1.5, 0.38, 0.5, -150, 90), ...arc(0.48, -0.5, 0.44, 0.5, -90, 150)]], say: 'Round, and round again.' },
+    '4': { w: 1.15, f: 'digit', s: [[[0.62, -2], [0.08, -0.62], [1.05, -0.62]], [[0.74, -1.3], [0.74, 0]]], say: 'Down and across. Then straight down.' },
+    '5': { w: 1.1, f: 'digit', s: [[[0.3, -2], [0.24, -1.1], ...arc(0.5, -0.6, 0.44, 0.6, -125, 150)], [[0.3, -2], [0.98, -2]]], say: 'Down, and round. Then put on its hat.' },
+    '6': { w: 1.1, f: 'digit', s: [[[0.85, -1.95], [0.5, -1.6], [0.25, -1.1], ...arc(0.55, -0.6, 0.42, 0.6, 180, -180)]], say: 'Curve down, then curl round at the bottom.' },
+    '7': { w: 1.1, f: 'digit', s: [[[0.1, -2], [1.0, -2], [0.42, 0]]], say: 'Across the top, then slide down.' },
+    '8': { w: 1.1, f: 'digit', s: [[...arc(0.55, -1.5, 0.36, 0.5, -30, -270), ...arc(0.55, -0.5, 0.42, 0.5, -90, 270), ...arc(0.55, -1.5, 0.36, 0.5, 90, -30)]], say: 'Make an S, then go back up.' },
+    '9': { w: 1.1, f: 'digit', s: [[...arc(0.5, -1.45, 0.4, 0.55, -35, -360), [0.9, -1.9], [0.9, 0]]], say: 'Round at the top, then straight down.' },
+    // signs: shown in sums, never marked
+    '+': { w: 1.0, f: 'sign', s: [[[0.1, -1], [0.9, -1]], [[0.5, -1.4], [0.5, -0.6]]], say: 'Add.' },
+    '-': { w: 1.0, f: 'sign', s: [[[0.1, -1], [0.9, -1]]], say: 'Take away.' },
+    '×': { w: 1.0, f: 'sign', s: [[[0.16, -1.34], [0.84, -0.66]], [[0.84, -1.34], [0.16, -0.66]]], say: 'Times.' },
+    '÷': { w: 1.0, f: 'sign', s: [[[0.1, -1], [0.9, -1]], dot(0.5, -1.42), dot(0.5, -0.6)], say: 'Divided by.' },
+    '=': { w: 1.0, f: 'sign', s: [[[0.1, -1.2], [0.9, -1.2]], [[0.1, -0.8], [0.9, -0.8]]], say: 'Equals.' }
+  };
+  /* Other ways children are taught to write a number. Any of them counts. */
+  const ALT = {
+    '1': [[[[0.1, -1.55], [0.45, -2], [0.45, 0]]]],
+    '4': [[[[0.7, -2], [0.08, -0.62], [1.05, -0.62]], [[0.7, -2], [0.7, 0]]]],
+    '7': [[[[0.1, -2], [1.0, -2], [0.42, 0]], [[0.3, -1], [0.9, -1]]]],
+    '9': [[[...arc(0.5, -1.45, 0.4, 0.55, -35, -360), [0.9, -1.9], [0.9, -0.5], ...arc(0.5, -0.5, 0.4, 0.5, 0, 140)]]]
   };
 
   const FAMILY = {
@@ -86,9 +110,11 @@
     robot: { name: 'One-armed robot letter', he: 'אות "רובוט" – למטה, חזרה למעלה וקשת' },
     zigzag: { name: 'Zigzag letter', he: 'אות "זיגזג" – קווים אלכסוניים' },
     capital: { name: 'Capital letter', he: 'אות גדולה – תמיד גבוהה, מתחילים מלמעלה' },
-    mark: { name: 'Punctuation', he: 'סימן פיסוק' }
+    mark: { name: 'Punctuation', he: 'סימן פיסוק' },
+    digit: { name: 'Number', he: 'ספרה – תמיד גבוהה, מתחילים מלמעלה' },
+    sign: { name: 'Sign', he: 'סימן חשבון' }
   };
-  const LOWER = 'abcdefghijklmnopqrstuvwxyz', UPPER = LOWER.toUpperCase();
+  const LOWER = 'abcdefghijklmnopqrstuvwxyz', UPPER = LOWER.toUpperCase(), DIGITS = '0123456789';
   const TALL = 'bdfhklt', TAIL = 'gjpqy';
 
   /* ---------- geometry ---------- */
@@ -148,12 +174,13 @@
     return best;
   }
   const TEMPLATE = {};
-  for (const ch in G) TEMPLATE[ch] = cloud(G[ch].s);
+  for (const ch in G) TEMPLATE[ch] = [cloud(G[ch].s)].concat((ALT[ch] || []).map(cloud));
+  const nearest = (c, ch) => Math.min(...TEMPLATE[ch].map(t => match(c, t)));
 
   /* Rank a drawing against one alphabet. Returns [{ch,d}] nearest first. */
   function rank(strokes, alphabet) {
     const c = cloud(strokes); if (!c) return [];
-    return [...alphabet].map(ch => ({ ch, d: match(c, TEMPLATE[ch]) })).sort((x, y) => x.d - y.d);
+    return [...alphabet].map(ch => ({ ch, d: nearest(c, ch) })).sort((x, y) => x.d - y.d);
   }
 
   const LIMIT = 3.0;   // above this the drawing is not that letter, whatever the ranking says
@@ -174,7 +201,8 @@
       if (ch === "'") return (b.h < 0.9 && b.y1 < -0.6) ? { ok: true, tips } : { ok: false, issue: 'shape', tips };
       return b.h > 1.1 ? { ok: true, tips } : { ok: false, issue: 'shape', tips };   // ? and !
     }
-    const upper = UPPER.includes(ch), alphabet = upper ? UPPER : LOWER;
+    if (g.f === 'sign') return { ok: true, tips };
+    const digit = g.f === 'digit', upper = digit || UPPER.includes(ch), alphabet = digit ? DIGITS : upper ? UPPER : LOWER;
     const r = rank(strokes, alphabet), pos = r.findIndex(x => x.ch === ch), d = r[pos].d;
     const res = { d, best: r[0].ch, tips };
     let shapeOK = d <= LIMIT && (pos === 0 || (pos === 1 && d <= r[0].d * NEAR));
@@ -182,8 +210,8 @@
     if (shapeOK && (ch === 'i' || ch === 'j') && strokes.length < 2) tips.push('dot');
     if (!shapeOK) {
       const mirrored = strokes.map(s => s.map(p => [-p[0], p[1]]));
-      const md = match(cloud(mirrored), TEMPLATE[ch]);
-      const flips = 'bdpqsczjegaknrfhy'.includes(ch.toLowerCase());
+      const md = nearest(cloud(mirrored), ch);
+      const flips = 'bdpqsczjegaknrfhy2345679'.includes(ch.toLowerCase());
       res.issue = (flips && md < d * 0.75 && md <= r[0].d * NEAR) ? 'reversed' : 'shape';
       res.ok = false; return res;
     }
@@ -242,6 +270,6 @@
     return G[ch].s.map(s => 'M' + s.map(p => (ox + p[0] * k).toFixed(1) + ' ' + (oy + p[1] * k).toFixed(1)).join('L')).join('');
   }
 
-  const api = { G, FAMILY, LOWER, UPPER, TALL, TAIL, arc, plen, resample, bbox, cloud, match, rank, verify, samples, traceCheck, layout, pathD, LIMIT, NEAR };
+  const api = { G, FAMILY, LOWER, UPPER, DIGITS, TALL, TAIL, arc, plen, resample, bbox, cloud, match, rank, verify, samples, traceCheck, layout, pathD, LIMIT, NEAR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Glyphs = api;
 })(typeof window !== 'undefined' ? window : globalThis);
